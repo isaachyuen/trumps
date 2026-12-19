@@ -54,7 +54,7 @@ function ScoreCard({ teamA_tricks, teamB_tricks, teamScore, handsWon, matchHands
           <div className="match-label">Match</div>
           <div className="match-score">Hands {handsWon[myTeam]}-{handsWon[oppTeam]} <span>first to {matchToWin}</span></div>
         </div>
-        <div className="match-options" aria-label="Match length">
+        {onMatchHandsChange && <div className="match-options" aria-label="Match length">
           {[3, 5, 7].map(n => (
             <button
               key={n}
@@ -65,7 +65,7 @@ function ScoreCard({ teamA_tricks, teamB_tricks, teamScore, handsWon, matchHands
               {n}
             </button>
           ))}
-        </div>
+        </div>}
       </div>
       <div className="dealer-row">
         <span>Dealer</span>
@@ -80,7 +80,7 @@ function ScoreCard({ teamA_tricks, teamB_tricks, teamScore, handsWon, matchHands
           </div>
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <div className="team-tricks">
-              {Array.from({length: 13}).map((_,i) => {
+              {Array.from({length: 12}).map((_,i) => {
                 const filled = i < row.tricks;
                 const targetMark = need && contract.team === row.team && i === need - 1;
                 return <div key={i} className={`trick-pip ${row.kind} ${filled ? 'filled' : ''} ${targetMark ? 'target' : ''}`} />;
@@ -101,12 +101,13 @@ function ActionBar({ phase, turn, bidTurn, mySeat, isMyTurn, collecting, contrac
   } else if (phase === 'bidding') {
     text = bidTurn === mySeat ? 'Your bid - call or pass' : `Waiting on ${seatName(bidTurn)} to bid...`;
   } else if (phase === 'chooseTrump') {
+    if (contract.declarer !== mySeat) return <div className="action-bar">{seatName(contract.declarer)} is choosing trump</div>;
     text = firstBidderPreview ? 'Review the kitty, then choose trump' : 'Choose trump suit';
   } else if (phase === 'reveal') {
     return null;
   } else if (phase === 'kitty') {
     if (contract?.declarer === mySeat) {
-      text = 'Pick 4 cards to discard';
+      return null;
     } else {
       text = `${seatName(contract?.declarer)} is taking the kitty…`;
     }
@@ -122,10 +123,10 @@ function ActionBar({ phase, turn, bidTurn, mySeat, isMyTurn, collecting, contrac
     text = `Waiting for ${seatName(turn)}…`;
   }
   return (
-    <div className="action-bar">
+    <div className="action-bar" role="status">
       <span className="status-pip" />
       <span style={{ marginRight: 8 }}>{text}</span>
-      {phase === 'matchEnd' && <button className="btn btn-primary" type="button" onClick={onNewMatch}>New match</button>}
+      {phase === 'matchEnd' && onNewMatch && <button className="btn btn-primary" type="button" onClick={onNewMatch}>New match</button>}
     </div>
   );
 }
@@ -190,7 +191,7 @@ function TrumpPicker({ mode, level, onChoose }) {
   );
 }
 
-function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
+function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
   // Bidding is one round: each player gets one call.
   // (Hand size is 12 after the kitty exchange. Tricks needed = level + 5, so a 7-bid means 12 of 12.)
   const levels = [1,2,3,4,5,6,7];
@@ -208,17 +209,17 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
       <div className="bp-header">
         <div className="bp-title">
           <span className="bp-dot" />
-          Auction
+          {myTurn ? "Your turn to bid" : bidder + " is bidding"}
         </div>
-        <div className="bp-sub">{myTurn ? 'Your turn to bid' : 'Waiting…'}</div>
+        <div className="bp-sub">{candidate && myTurn ? (selectedLevel + 5) + ' of 12 tricks' : ''}</div>
       </div>
 
       <div className="bid-history">
         {bids.length === 0 ? (
-          <div className="bid-history-empty">No bids yet</div>
+          <div className="bid-history-empty">Opening bid · 3 Low or higher</div>
         ) : bids.map((b, i) => (
           <div key={i} className={`bid-chip ${b.pass ? 'pass' : ''}`}>
-            <span className="bc-seat">{seatName(b.seat).slice(0,1)}</span>
+            <span className="bc-seat">{seatName(b.seat)}</span>
             <span className="bc-bid">{b.pass ? 'Pass' : `${b.level}${b.mode === 'low' ? 'L' : 'H'}`}</span>
           </div>
         ))}
