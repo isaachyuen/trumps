@@ -88,7 +88,7 @@ async function main() {
     const progressed = await evalValue(guest, `window.smoke.latest('game_state')`);
     assert.ok(progressed.revision > 1, 'server advances state after host disconnect');
 
-    const app = await openPage(debugPort, `http://127.0.0.1:${serverPort}/trumps_table.html`);
+    const app = await openPage(debugPort, `http://127.0.0.1:${serverPort}/`);
     await waitFor(app, `document.querySelector('#start-title')?.textContent === 'Choose a table'`);
     await evalValue(app, "window.postMessage({ type: '__activate_edit_mode' }, '*')");
     await waitFor(app, "document.querySelectorAll('.twk-panel [role=radiogroup]').length === 4");
@@ -104,7 +104,7 @@ async function main() {
     await click(app, '.lobby-start');
     await waitFor(app, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
 
-    const localApp = await openPage(debugPort, `http://127.0.0.1:${serverPort}/trumps_table.html`);
+    const localApp = await openPage(debugPort, `http://127.0.0.1:${serverPort}/index.html`);
     await waitFor(localApp, `document.querySelector('#start-title')?.textContent === 'Choose a table'`);
     await fill(localApp, '#start-player-name', 'Local Smoke Player');
     await clickButtonByText(localApp, 'Play Local');

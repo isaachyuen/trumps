@@ -2,7 +2,7 @@ const fs = require('fs');
 const http = require('http');
 const path = require('path');
 const { WebSocketServer } = require('ws');
-const protocol = require('./multiplayer_protocol');
+const protocol = require('./shared/multiplayer_protocol');
 const gameEngine = require('./shared/game_engine');
 
 const PORT = Number(process.env.PORT || 8001);
@@ -445,7 +445,8 @@ function handleClose(ws) {
 }
 
 function serveStatic(req, res) {
-  const requested = req.url === '/' ? '/trumps_table.html' : req.url.split('?')[0];
+  const pathname = req.url.split('?')[0];
+  const requested = pathname === '/' || pathname === '/trumps_table.html' ? '/index.html' : pathname;
   const decoded = decodeURIComponent(requested);
   const filePath = path.normalize(path.join(ROOT, decoded));
   if (!filePath.startsWith(ROOT)) {
