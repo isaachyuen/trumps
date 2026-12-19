@@ -192,9 +192,12 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
   const [preview, setPreview] = useState(null);
   const total = hand.length;
   const spread = Math.max(0, total - 1) * 42;
+  const width = 'min(calc(100vw - 44px), calc(var(--card-w) + ' + spread + 'px))';
+  const tilt = Math.min(10, (total - 1) * 1.1);
+  const depth = Math.min(16, spread * Math.tan(tilt * Math.PI / 180) / 4);
 
   return (
-    <div className="player-hand" style={{ width: 'min(calc(100vw - 24px), calc(var(--card-w) + ' + spread + 'px))' }}>
+    <div className="player-hand" style={{ width }}>
       {isMyTurn && hand.some(card => card.id === preview) &&
         <div className="tap-hint" role="status">Tap again to play</div>}
       {hand.map((card, i) => {
@@ -203,8 +206,8 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
         const fraction = i / Math.max(1, total - 1);
         const fanProgress = center > 0 ? offset / center : 0;
         const edge = Math.abs(fanProgress);
-        const angle = fanProgress * 4;
-        const lift = (edge * edge - 1) * 12;
+        const angle = fanProgress * tilt;
+        const lift = (edge * edge - 1) * depth;
         const isLegal = legalIds.includes(card.id);
         const playable = isMyTurn && isLegal;
         const isFromKitty = kittyMode && kittyIds.includes(card.id);
@@ -235,8 +238,8 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
             style={{
               left: 0,
               zIndex: i,
-              '--fan-x': `calc((min(100vw - 24px - var(--card-w), ${spread}px)) * ${fraction})`,
-              '--fan-y': `${lift}px`,
+              '--fan-x': `calc((${width} - var(--card-w)) * ${fraction})`,
+              '--fan-y': `calc(${lift}px * var(--fan-depth, 1))`,
               '--fan-angle': `${angle}deg`,
               '--discard-lift': (isDiscarding || (playable && preview === card.id)) ? '-28px' : '0px',
               ['--rest-transform']: transform,
