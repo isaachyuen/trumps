@@ -28,7 +28,7 @@ function App() {
 }
 
 function GameScreen({ game, tweaks }) {
-  if (!game.playMode) {
+  if (!game.playMode || (game.multiplayer.error && !game.multiplayer.room && game.playMode === "host")) {
     return (
       <div className="app start-app">
         <StartScreen
@@ -36,7 +36,6 @@ function GameScreen({ game, tweaks }) {
           onHostGame={game.startHostedGame}
           onJoinGame={game.joinHostedGame}
           multiplayerError={game.multiplayer.error}
-          multiplayerStatus={game.multiplayer.status}
         />
       </div>
     );
@@ -79,7 +78,31 @@ function randomPlayerName() {
   return names[Math.floor(Math.random() * names.length)];
 }
 
-function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError, multiplayerStatus }) {
+function Crest() {
+  return (
+    <svg viewBox="0 0 100 112" aria-hidden="true" className="crest">
+      <path fill="currentColor" d="M50 2C36 24 4 35 4 62a24 24 0 0 0 40 18q0 17-16 27h44Q56 97 56 80a24 24 0 0 0 40-18C96 35 64 24 50 2Z"/>
+      <path fill="#09382d" d="M25 38q23-5 50 0l2 17h-3q-4-13-18-12v28q0 6 8 7v3H36v-3q8-1 8-7V43q-14-1-18 12h-3Z"/>
+      <path fill="#09382d" d="m50 17 5 8-5 6-5-6Z"/>
+    </svg>
+  );
+}
+
+function AceFan() {
+  return (
+    <div className="ace-fan" aria-hidden="true">
+      {['\u2663', '\u2665', '\u2660', '\u2666'].map((suit, i) => (
+        <div key={suit} className={'ace ace-' + i}>
+          <span>A<br/>{suit}</span>
+          {i === 2 ? <Crest /> : <strong>{suit}</strong>}
+          <span>A<br/>{suit}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
   const [name, setName] = useState(() => window.localStorage.getItem('trumps_player_name') || randomPlayerName());
   const [roomCode, setRoomCode] = useState('');
   const canJoin = roomCode.trim().length > 0;
@@ -106,12 +129,7 @@ function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError, m
     <main className="start-screen">
       <section className="start-panel" aria-labelledby="start-title">
         <div className="start-copy">
-          <div className="start-brand">
-            <div className="brand-mark">♠</div>
-            <span>Trumps</span>
-          </div>
-          <h1 id="start-title">Choose a table</h1>
-          <p>Start a solo match against computer opponents, or host a room so other players can join with a code.</p>
+          <h1 className="wordmark" id="start-title"><Crest />Trumps</h1>
           <div className="start-name">
             <label htmlFor="start-player-name">Player name</label>
             <div className="start-name-row">
@@ -131,16 +149,14 @@ function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError, m
           </div>
           <div className="start-actions">
             <button className="start-choice" type="button" onClick={() => onStartLocal(rememberName())}>
-              <span>Play Local</span>
-              <small>Computer opponents</small>
+              <span>Play Solo</span>
             </button>
             <button className="start-choice" type="button" onClick={() => onHostGame(rememberName())}>
               <span>Host Game</span>
-              <small>{multiplayerStatus === 'connecting' ? 'Opening room...' : 'Share a room code'}</small>
             </button>
           </div>
           <div className="start-join">
-            <label htmlFor="start-room-code">Join a game</label>
+            <label htmlFor="start-room-code">Have a room code?</label>
             <div className="start-join-row">
               <input
                 id="start-room-code"
@@ -151,15 +167,13 @@ function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError, m
                 aria-label="Room code"
               />
               <button className="start-join-btn" type="button" onClick={submitJoin} disabled={!canJoin}>
-                Join
+                Join Game
               </button>
             </div>
           </div>
           {multiplayerError && <div className="start-error">{multiplayerError}</div>}
         </div>
-        <div className="start-table" aria-hidden="true">
-          <div className="start-felt" />
-        </div>
+        <AceFan />
       </section>
     </main>
   );
@@ -169,79 +183,41 @@ function LobbyScreen({ room, seat, isHost, error, onChooseSeat, onStart }) {
   const roomCode = room?.code || '...';
   const needsSeat = !seat;
   const hasWaitingPlayers = Boolean(room?.waiting?.length);
-  const lobbySeatPositions = [
-    { seat: 'N', pos: 'top' },
-    { seat: 'E', pos: 'right' },
-    { seat: 'S', pos: 'bottom' },
-    { seat: 'W', pos: 'left' },
-  ];
-  const seatLabel = (nextSeat) => room?.seats?.[nextSeat]?.name || nextSeat;
-
+  const labels = { N: 'North', E: 'East', S: 'South', W: 'West' };
   return (
     <main className="start-screen">
-      <section className="start-panel lobby-panel" aria-live="polite">
-        <div className="start-copy">
-          <div className="start-brand">
-            <div className="brand-mark">♠</div>
-            <span>Trumps</span>
-          </div>
-          <h1>{isHost ? 'Host lobby' : 'Table lobby'}</h1>
-          <p>{isHost ? 'Share the room code, wait for players to choose seats, then start the match.' : needsSeat ? 'Choose an open seat at the table. The host will start the match.' : 'Seat selected. The host will start the match.'}</p>
-          <div className="lobby-code">
-            <span>Room code</span>
-            <b>{roomCode}</b>
-          </div>
-          <div className="lobby-seats">
-            {SEATS.map(nextSeat => {
-              const player = room?.seats?.[nextSeat];
-              return (
-                <div key={nextSeat} className={`lobby-seat ${seat === nextSeat ? 'mine' : ''} ${player ? 'taken' : ''}`}>
-                  <span>{nextSeat}</span>
-                  <b>{player?.name || 'Open'}</b>
-                  {room?.hostSeat === nextSeat && <em>Host</em>}
-                </div>
-              );
-            })}
-          </div>
-          {!isHost && room?.waiting?.length > 0 && (
-            <div className="lobby-waiting">
-              Waiting: {room.waiting.map(player => player.name).join(', ')}
-            </div>
-          )}
-          {isHost ? (
-            <button className="start-choice primary lobby-start" type="button" onClick={onStart} disabled={!room || !seat || hasWaitingPlayers}>
-              <span>Start Match</span>
-              <small>{!seat ? 'Choose your seat' : hasWaitingPlayers ? 'Waiting for seats' : 'Deal the shared game'}</small>
-            </button>
-          ) : (
-            <div className="lobby-wait">Waiting for host to start</div>
-          )}
-          {error && <div className="start-error">{error}</div>}
+      <section className="lobby-panel" aria-live="polite">
+        <div className="wordmark"><Crest />Trumps</div>
+        <h1>{isHost ? 'Host lobby' : 'Table lobby'}</h1>
+        <div className="lobby-code">Room code <b>{roomCode}</b></div>
+        <p>{needsSeat ? 'Choose a seat. Partners sit opposite each other.' :
+          hasWaitingPlayers ? 'Waiting for everyone to choose a seat.' :
+          isHost ? 'Share the code with friends. Bots fill empty seats.' : 'Waiting for the host to start.'}</p>
+        <div className="seat-map">
+          <Crest />
+          {Object.entries(labels).map(([key, label]) => {
+            const player = room?.seats[key];
+            return (
+              <button key={key} type="button" disabled={!room || !!player}
+                className={'lobby-seat position-' + key + (seat === key ? ' mine' : '')}
+                aria-label={player ? player.name + ' seated ' + label : 'Choose seat ' + key}
+                onClick={() => onChooseSeat(key)}>
+                <small>{label}{room?.hostSeat === key && ' / Host'}</small>
+                <strong>{seat === key ? 'You' : player?.name || '+ Sit here'}</strong>
+              </button>
+            );
+          })}
         </div>
-        <div className="start-table">
-          <div className="start-felt">
-            {lobbySeatPositions.map(({ seat: nextSeat, pos }) => {
-              const taken = Boolean(room?.seats?.[nextSeat]);
-              return (
-                <button
-                  key={nextSeat}
-                  type="button"
-                  className={`start-seat lobby-table-seat ${pos} ${taken ? 'taken' : ''} ${seat === nextSeat ? 'mine' : ''}`}
-                  disabled={!room || taken}
-                  onClick={() => onChooseSeat(nextSeat)}
-                  aria-label={taken ? `${seatLabel(nextSeat)} seated ${nextSeat}` : `Choose seat ${nextSeat}`}
-                >
-                  {seatLabel(nextSeat)}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        {isHost && <button className="lobby-start" type="button" onClick={onStart}
+          disabled={!room || !seat || hasWaitingPlayers}>Start Match</button>}
+        {error && <div role="alert" className="start-error">{error}</div>}
+        <a href="/">Leave room</a>
       </section>
     </main>
   );
 }
 
+window.Crest = Crest;
 window.cleanPlayerName = cleanPlayerName;
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
 

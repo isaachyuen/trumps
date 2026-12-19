@@ -85,7 +85,7 @@ function TopBar({ round, phase, matchHands, handsWon, multiplayer, playMode, myS
   return (
     <div className="topbar">
       <div className="brand">
-        <div className="brand-mark">♠</div>
+        <Crest />
         <span>Trumps</span>
         <small>4 players</small>
       </div>
