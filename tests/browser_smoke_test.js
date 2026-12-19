@@ -110,6 +110,15 @@ async function main() {
     await click(app, '.lobby-start');
     await waitFor(app, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
 
+    // Use the saved browser seat from a fresh tab, then reclaim it from the original tab.
+    const returning = await openPage(debugPort, `http://127.0.0.1:${serverPort}/`);
+    await waitFor(returning, "document.querySelector('.resume-room')");
+    await click(returning, '.resume-room');
+    await waitFor(returning, "document.querySelector('.remote-table .hand-card')");
+    await waitFor(app, "document.querySelector('.lobby-start')?.textContent.includes('Rejoin')");
+    await click(app, '.lobby-start');
+    await waitFor(app, "document.querySelector('.remote-table .hand-card')");
+
     const localApp = await openPage(debugPort, `http://127.0.0.1:${serverPort}/index.html`);
     await waitFor(localApp, `document.querySelector('#start-title')?.textContent === 'Trumps'`);
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -222,12 +231,27 @@ async function main() {
       document.querySelector('.lobby-seat.mine')?.textContent?.includes('W')
     `);
 
-    await evalValue(uiTransferOwner, `window.smoke.ws.close()`);
+    const uiOwnerToken = await evalValue(uiTransferOwner, "window.smoke.latest('room_state').token");
+    await evalValue(uiTransferOwner, 'window.smoke.ws.close()');
     await waitFor(transferGuestApp, `
       document.querySelector('.lobby-panel h1')?.textContent === 'Host lobby' &&
       document.querySelector('.lobby-start') &&
       !document.querySelector('.lobby-start').disabled
     `);
+
+    await click(transferGuestApp, '.lobby-start');
+    await waitFor(transferGuestApp, "document.querySelector('.remote-table')");
+    await initClient(uiTransferOwner, serverPort);
+    await sendClient(uiTransferOwner, { type: 'join_room', roomCode: uiTransferCode, token: uiOwnerToken });
+    await waitFor(uiTransferOwner, "window.smoke.latest('game_state')");
+    await evalValue(uiTransferOwner, 'window.smoke.ws.close()');
+    await waitFor(transferGuestApp, "document.querySelector('.room-controls button')");
+    await clickButtonByText(transferGuestApp, 'Continue with bot');
+    await waitFor(transferGuestApp, "document.querySelector('.room-controls').textContent.includes('Bot playing')");
+    await initClient(uiTransferOwner, serverPort);
+    await sendClient(uiTransferOwner, { type: 'join_room', roomCode: uiTransferCode, token: uiOwnerToken });
+    await waitFor(uiTransferOwner, "window.smoke.latest('game_state')?.state.hands.S.every(card => !card.hidden)");
+    await waitFor(transferGuestApp, "!document.querySelector('.room-controls span')");
 
     const abandonedOwner = await openPage(debugPort, 'about:blank');
     const abandonedJoiner = await openPage(debugPort, 'about:blank');
@@ -313,9 +337,20 @@ async function main() {
     await waitFor(reconnectOwner, "window.smoke.latest('game_state')?.state.phase === 'bidding'");
     const bidder = await evalValue(reconnectOwner, "window.smoke.latest('game_state').state.bidTurn");
     const observer = bidder === 'S' ? reconnectVerifier : reconnectOwner;
+    const token = await evalValue(seatClients[bidder], "window.smoke.latest('room_state').token");
     await evalValue(seatClients[bidder], 'window.smoke.ws.close()');
+    await waitFor(observer, `window.smoke.latest('room_state').room.seats.${bidder}.awaitingReturn`);
+    const hostPage = bidder === 'S' ? seatClients.W : seatClients.S;
+    const other = seatClients[Object.keys(seatClients).find(key => key !== bidder && seatClients[key] !== hostPage)];
+    await sendClient(other, { type: 'use_bot', seat: bidder });
+    await waitFor(other, "window.smoke.latest('invalid_action')?.message.includes('Only the host')");
+    await sendClient(hostPage, { type: 'use_bot', seat: bidder });
     await waitFor(observer, "window.smoke.latest('game_state')?.state.bids.length === 1");
 
+    await initClient(seatClients[bidder], serverPort);
+    await sendClient(seatClients[bidder], { ...join, token, resumeOnly: true });
+    await waitFor(seatClients[bidder], `window.smoke.latest('game_state')?.state.bids[0].seat === '${bidder}' &&
+      window.smoke.latest('room_state').seat === '${bidder}'`);
     console.log(`browser smoke ok: room ${roomCode}, phase ${progressed.state.phase}, revision ${progressed.revision}`);
   } finally {
     await closeBrowser(browser);

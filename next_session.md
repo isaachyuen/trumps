@@ -52,9 +52,9 @@ The Node server owns the canonical online match.
 - Opponent hands are represented by hidden placeholder cards; complete hands are never broadcast to every client.
 - Bots and phase timers run on the server.
 - Match progression continues if the original host disconnects.
-- Bots cover disconnected seats until players reconnect. A replacement tab takes over the old socket. Waiting players count toward the four-player limit.
+- The host can continue with a bot immediately. Otherwise the seat waits 30 seconds before bot takeover. Empty tables pause. A replacement tab takes over the old socket. Waiting players count toward the four-player limit.
 - If the host disconnects, ownership transfers to the first connected seated player in `S/W/N/E` order, or to the first connected waiting player when nobody is seated.
-- A reconnecting seated player can reclaim the seat with the token stored in browser `localStorage`.
+- Rejoin from the same browser and site using the home shortcut or room code. A returning player takes over the current hand, including any bot moves.
 - When the final connected player leaves, the room is deleted after `TRUMPS_ABANDONED_ROOM_TTL_MS` (30 minutes by default). A reconnect during that grace period cancels cleanup.
 
 The host role is now limited to lobby ownership and starting a match. It does not grant authority over gameplay.
@@ -119,7 +119,7 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 ## Remaining Risks
 
 - Rooms and matches are in memory and disappear when the server restarts.
-- Reconnect tokens are prototype identifiers generated with `Math.random`, not secure authentication.
+- Server-issued per-room random reconnect tokens are stored in browser localStorage. Losing site data or restarting the server ends recovery.
 - Disconnected seated players remain reserved indefinitely while at least one player keeps the room active.
 - A promoted host can start a match, but there is no explicit host-transfer control or host-independent rematch protocol.
 - There is no production persistence, account system, rate limiting, or deployment configuration.
@@ -130,8 +130,7 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 1. Add focused engine tests for full bidding order, kitty entitlement, following suit, scoring, dealer rotation, duplicate actions, and stale revisions.
 2. Expire disconnected player reservations and reconnect tokens after a configurable grace period.
 3. Add host-independent rematch controls.
-4. Replace prototype reconnect tokens with cryptographically secure session identifiers before public deployment.
-5. Add persistent room or match storage only if restart recovery is required.
+4. Add persistent room or match storage only if restart recovery is required.
 
 ## Git State
 

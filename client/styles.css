@@ -1982,3 +1982,9 @@ body { background: var(--bg); color: var(--ink); }
 @media (orientation:landscape) and (max-height:360px) {
   .stage .bid-history, .stage .kp-sub { display:none; }
 }
+
+.start-screen .resume-room { width:100%; margin-bottom:18px; color:#f3d599; }
+.remote-table { grid-template-rows:auto auto 1fr; }
+.room-controls { background:#072b24; color:#fff6df; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:4px 12px; font-size:13px; }
+.room-controls button { margin-left:8px; padding:7px; background:#f3d599; color:#103629; border:0; border-radius:5px; cursor:pointer; }
+.room-controls a { color:#f3d599; margin-left:auto; padding:4px; }

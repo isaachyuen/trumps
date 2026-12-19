@@ -5,7 +5,7 @@
     CREATE_ROOM: 'create_room',
     JOIN_ROOM: 'join_room',
     CHOOSE_SEAT: 'choose_seat',
-    LEAVE_ROOM: 'leave_room',
+    USE_BOT: 'use_bot',
     START_MATCH: 'start_match',
     SUBMIT_BID: 'submit_bid',
     CHOOSE_TRUMP: 'choose_trump',
