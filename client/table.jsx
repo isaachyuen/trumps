@@ -1,6 +1,6 @@
 {
 // Main table rendering and table-only widgets.
-const { useState, useMemo } = React;
+const { useState } = React;
 
 function CardFace({ rank, suit }) {
   const isRed = suit === '\u2665' || suit === '\u2666';
@@ -12,13 +12,6 @@ function CardFace({ rank, suit }) {
   }[suit] || '';
   const isFace = ['J','Q','K'].includes(rank);
   const isAce = rank === 'A';
-
-  // pip layouts for number cards
-  const pipLayout = useMemo(() => {
-    if (isFace || isAce) return null;
-    const n = parseInt(rank === 'A' ? '1' : rank, 10);
-    return n;
-  }, [rank, isFace, isAce]);
 
   return (
     <div className={`card-face ${isRed ? 'red' : ''} ${suitClass} ${isFace ? 'face-card' : ''}`}>
@@ -36,7 +29,7 @@ function CardFace({ rank, suit }) {
       ) : isAce ? (
         <div className="center-suit">{suit}</div>
       ) : (
-        <PipGrid n={pipLayout} suit={suit} />
+        <PipGrid n={Number(rank)} suit={suit} />
       )}
     </div>
   );
@@ -64,7 +57,7 @@ function PipGrid({ n, suit }) {
   return (
     <div style={{
       position: 'absolute',
-      inset: '31% 37% 36%',
+      inset: '26% 34%',
     }}>
       {positions.map(([col, row], i) => (
         <span key={i} className={`pip-suit ${suit === '\u2663' ? 'clubs' : suit === '\u2660' ? 'spades' : ''}`} style={{
@@ -209,9 +202,8 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
         const fraction = i / Math.max(1, total - 1);
         const fanProgress = center > 0 ? offset / center : 0;
         const edge = Math.abs(fanProgress);
-        const arc = 1 - edge;
-        const angle = 0;
-        const lift = 0;
+        const angle = fanProgress * 4;
+        const lift = (edge * edge - 1) * 12;
         const isLegal = legalIds.includes(card.id);
         const playable = isMyTurn && isLegal;
         const isFromKitty = kittyMode && kittyIds.includes(card.id);
@@ -284,17 +276,17 @@ function KittyStack({ cards, faceUp, pattern, label }) {
 
 function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
   const deckSource = {
-    south: { x: '0px', y: '62vh' },
-    west: { x: '-62vw', y: '0px' },
-    north: { x: '0px', y: '-62vh' },
-    east: { x: '62vw', y: '0px' },
+    south: { x: '0px', y: '34vh' },
+    west: { x: '-37vw', y: '0px' },
+    north: { x: '0px', y: '-34vh' },
+    east: { x: '37vw', y: '0px' },
   };
   const clockwisePositions = ['south', 'west', 'north', 'east'];
-  const viewSeats = seatsFromPerspective(perspectiveSeat);
-  const seatsByPosition = Object.fromEntries(Object.entries(viewSeats).map(([position, seat]) => [position, seat]));
+  const seatsByPosition = seatsFromPerspective(perspectiveSeat);
+  const interval = (window.TrumpsGameEngine.DELAYS.deal - 600) / 47;
   const dealerPosition = pos(dealer, perspectiveSeat);
   const dealPositions = [];
-  let positionIndex = clockwisePositions.indexOf(dealerPosition);
+  let positionIndex = (clockwisePositions.indexOf(dealerPosition) + 1) % 4;
   for (let i = 0; i < 48; i++) {
     dealPositions.push(clockwisePositions[positionIndex]);
     positionIndex = (positionIndex + 1) % clockwisePositions.length;
@@ -314,7 +306,7 @@ function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
           key={i}
           className={`deal-card to-${position}`}
           data-seat={seatsByPosition[position]}
-          style={{ '--sx': source.x, '--sy': source.y, animationDelay: `${i * 0.075}s` }}
+          style={{ '--sx': source.x, '--sy': source.y, animationDelay: `${i * interval}ms` }}
         >
           <CardBack pattern={pattern} />
         </div>
@@ -329,7 +321,7 @@ function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
                 key={dealIndex}
                 className="deal-preview-card"
                 style={{
-                  '--deal-delay': `${dealIndex * 0.075 + 0.28}s`,
+                  '--deal-delay': `${dealIndex * interval + 280}ms`,
                   '--deal-x': `${spread * 11}px`,
                   '--deal-y': `${Math.abs(spread) * 0.7}px`,
                   '--deal-rot': `${spread * 2.2}deg`,
@@ -399,7 +391,7 @@ function GameTable({ state, tweaks }) {
           {trickPlays.map(p => (
             <div
               key={p.card.id}
-              className={`trick-card ${viewPos(p.seat)} ${collecting ? `collecting to-${viewPos(collectingSeat)}` : ''}`}
+              className={`trick-card ${viewPos(p.seat)} ${p.seat === collectingSeat ? "winner" : ""} ${collecting ? `collecting to-${viewPos(collectingSeat)}` : ''}`}
             >
               <CardFace rank={p.card.rank} suit={p.card.suit} />
             </div>

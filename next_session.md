@@ -83,7 +83,7 @@ Key rules:
 - Implemented by `DealingAnimation` in `client/table.jsx`.
 - Cards originate from the dealer side and advance clockwise by visible table position.
 - The dealer is included in the dealing cycle.
-- Current local and server deal duration is 4300 ms.
+- Current local and server deal duration is 2800 ms.
 
 Visual QA is still useful when changing animation timing or table perspective.
 

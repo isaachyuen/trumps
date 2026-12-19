@@ -12,13 +12,13 @@
   const LOW_RANK_VALUE = { ...RANK_VALUE, A: 1 };
 
   const DELAYS = {
-    deal: 4300,
+    deal: 2800,
     botBid: 900,
     reveal: 2200,
     botKitty: 1200,
     botPlay: 700,
-    collectStart: 1300,
-    collectComplete: 3000,
+    collectStart: 1050,
+    collectComplete: 1680,
     redeal: 1600,
     advanceRound: 2800,
     clearToast: 1400,
@@ -524,6 +524,7 @@
       next = {
         ...next,
         toast: `${state.seatNames[winner] || winner} wins the trick`,
+        collectingSeat: winner,
         pendingTimer: schedule('collect_start', DELAYS.collectStart, now, { winner }),
       };
     }
