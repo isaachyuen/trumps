@@ -119,7 +119,7 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 ## Remaining Risks
 
 - Rooms and matches are in memory and disappear when the server restarts.
-- Server-issued per-room random reconnect tokens are stored in browser localStorage. Losing site data or restarting the server ends recovery.
+- Server-issued per-room random reconnect tokens are stored in browser localStorage. Use Private seat code to save a one-time code before leaving. Recover a seat on another device replaces both the session and private code. A server restart or room expiry ends recovery.
 - Disconnected seated players remain reserved indefinitely while at least one player keeps the room active.
 - A promoted host can start a match, but there is no explicit host-transfer control or host-independent rematch protocol.
 - There is no production persistence, account system, rate limiting, or deployment configuration.

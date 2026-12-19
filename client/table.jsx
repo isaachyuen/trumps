@@ -364,6 +364,7 @@ function GameTable({ state, tweaks, tools }) {
             )}
           </span>
         ))}
+        <SeatCode session={multiplayer} />
         <a href="/">Leave table</a>
       </div>}
       <div className="stage">

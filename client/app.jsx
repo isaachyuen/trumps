@@ -88,6 +88,38 @@ function App() {
   );
 }
 
+function SeatCode({ session }) {
+  const dialog = React.useRef(null);
+  const [copyLabel, setCopyLabel] = useState('Copy');
+  if (!session.recoveryCode) return null;
+  const code = session.room.code + '-' + session.recoveryCode;
+  return (
+    <div className="table-tools seat-code">
+      <button type="button" aria-haspopup="dialog" onClick={() => { setCopyLabel("Copy"); dialog.current.showModal(); }}>Private seat code</button>
+      <dialog ref={dialog} aria-labelledby="seat-title">
+        <form method="dialog"><button>Close</button></form>
+        <h2 id="seat-title">Move your seat</h2>
+        <p>Save this code privately before disconnecting. Anyone with it can take your seat.</p>
+        <div className="code-row">
+          <input readOnly value={code} aria-label="Private seat code" onFocus={e => e.target.select()} />
+          <button type="button" onClick={async () => {
+            const input = dialog.current.querySelector('input');
+            input.select();
+            try {
+              if (navigator.clipboard) await navigator.clipboard.writeText(code);
+              else if (!document.execCommand('copy')) throw new Error();
+              setCopyLabel('Copied');
+            } catch {
+              setCopyLabel('Copy manually');
+            }
+          }}>{copyLabel}</button>
+        </div>
+        <p>On the new device, open Trumps and select “Recover a seat”. Paste the full code. This signs out the previous device and issues a new code.</p>
+      </dialog>
+    </div>
+  );
+}
+
 function GameScreen({ game, tweaks }) {
   const tools = useTableTools(game);
   if (!game.playMode || (game.multiplayer.error && !game.multiplayer.room && game.playMode === "host")) {
@@ -114,6 +146,7 @@ function GameScreen({ game, tweaks }) {
           {session.seat && <button className="lobby-start" disabled={session.status === 'connecting'} onClick={session.reconnect}>
             {session.status === 'connecting' ? 'Reconnecting…' : 'Rejoin room ' + session.room.code}
           </button>}
+          <SeatCode session={session} />
           <a href="/">Return home</a>
         </section>
       </main>
@@ -123,7 +156,7 @@ function GameScreen({ game, tweaks }) {
   if (game.playMode === 'host' && (!game.hands || !game.multiplayer.seat)) {
     return (
       <div className="app start-app">
-        <LobbyScreen tools={tools}
+        <LobbyScreen tools={tools} session={session}
           room={game.multiplayer.room}
           seat={game.multiplayer.seat}
           isHost={game.multiplayerRole === 'host'}
@@ -254,6 +287,19 @@ function StartScreen({ tools, savedRoom, onStartLocal, onHostGame, onJoinGame, m
             </div>
           </div>
           {tools}
+          <details className="recover-seat">
+            <summary>Recover a seat</summary>
+            <form className="start-join-row" onSubmit={event => {
+              event.preventDefault();
+              const code = event.currentTarget.elements.secret.value.trim();
+              onJoinGame(code.slice(0, 5).toUpperCase(), name, true, code.slice(6).toLowerCase());
+            }}>
+              <input name="secret" type="password" required autoComplete="off" aria-label="Saved seat code"
+                placeholder="Private seat code" pattern="[A-Za-z0-9]{5}-[A-Fa-f0-9]{8}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{4}-[A-Fa-f0-9]{12}"
+                title="Paste the entire private seat code, including the room prefix." />
+              <button type="submit">Take seat</button>
+            </form>
+          </details>
           {multiplayerError && <div role="alert" className="start-error">{multiplayerError}</div>}
         </div>
         <AceFan />
@@ -262,7 +308,7 @@ function StartScreen({ tools, savedRoom, onStartLocal, onHostGame, onJoinGame, m
   );
 }
 
-function LobbyScreen({ tools, room, seat, isHost, error, onChooseSeat, onStart }) {
+function LobbyScreen({ tools, session, room, seat, isHost, error, onChooseSeat, onStart }) {
   const roomCode = room?.code || '...';
   const needsSeat = !seat;
   const hasWaitingPlayers = Boolean(room?.waiting?.length);
@@ -295,12 +341,14 @@ function LobbyScreen({ tools, room, seat, isHost, error, onChooseSeat, onStart }
           disabled={!room || !seat || hasWaitingPlayers}>Start Match</button>}
         {error && <div role="alert" className="start-error">{error}</div>}
         {tools}
+        <SeatCode session={session} />
         <a href="/">Leave room</a>
       </section>
     </main>
   );
 }
 
+window.SeatCode = SeatCode;
 window.Crest = Crest;
 window.cleanPlayerName = cleanPlayerName;
 ReactDOM.createRoot(document.getElementById('root')).render(<App />);
