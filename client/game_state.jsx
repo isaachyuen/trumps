@@ -16,10 +16,6 @@ function seatName(seat, names = {}) {
   return names?.[seat] || SEAT_NAMES[seat] || seat;
 }
 
-function seatInitial(seat, names = {}) {
-  return (seatName(seat, names).slice(0, 1).toUpperCase() || seat);
-}
-
 function teamLabel(team, nameForSeat = seatName) {
   return (TEAM_SEATS[team] || []).map(nextSeat => nameForSeat(nextSeat)).join(' & ');
 }
@@ -31,10 +27,6 @@ function opponentTeam(team) {
 function seatNameForGame(nextSeat, { mySeat = 'S', playerName = 'South', room } = {}) {
   if (nextSeat === mySeat && (!room?.seats?.[nextSeat]?.name)) return playerName;
   return room?.seats?.[nextSeat]?.name || seatName(nextSeat);
-}
-
-function seatNamesForGame(context = {}) {
-  return Object.fromEntries(SEATS.map(nextSeat => [nextSeat, seatNameForGame(nextSeat, context)]));
 }
 
 function seatsFromPerspective(nextSeat = 'S') {
@@ -58,7 +50,7 @@ function lastBidFor(bids, nextSeat) {
   return null;
 }
 
-const TURN_TIME_MS = 12000;
+
 
 const EMPTY_GAME_STATE = {
   phase: 'dealing',
@@ -159,7 +151,6 @@ function useGameState() {
     seat => seatNameForGame(seat, { mySeat, playerName, room: multiplayer.room }),
     [mySeat, playerName, multiplayer.room],
   );
-  const seatNames = seatNamesForGame({ mySeat, playerName, room: multiplayer.room });
 
   const createLocalMatch = useCallback((handsToPlay, name) => {
     const names = {
@@ -284,10 +275,9 @@ function useGameState() {
 
   const handleMatchHandsChange = (handsToPlay) => {
     if (isRemoteClient) return;
-    startMatch(handsToPlay);
+    if (handsToPlay !== matchHands && window.confirm('Restart this match as best of ' + handsToPlay + '?')) startMatch(handsToPlay);
   };
 
-  const getSeatInitial = seat => seatInitial(seat, seatNames);
   const viewSeats = seatsFromPerspective(mySeat);
   const viewPos = seat => pos(seat, mySeat);
 
@@ -297,7 +287,7 @@ function useGameState() {
     trickPlays, playedCards, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands, round,
     toast, turnStart, dealer, dealerDraw, firstDealer, nextDealerByTeam, nextRoundDealer,
     currentHigh, lowSortActive, hand, isMyTurn, legalIds, teamA_tricks, teamB_tricks, showHands,
-    activeSeat, firstBidder, firstBidderPreview, seatName: getSeatName, seatInitial: getSeatInitial, viewSeats, viewPos,
+    activeSeat, firstBidder, firstBidderPreview, seatName: getSeatName, viewSeats, viewPos,
     startLocalGame, startHostedGame, joinHostedGame, startMatch, handleMatchHandsChange,
     onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   };
@@ -305,7 +295,6 @@ function useGameState() {
 
 Object.assign(window, {
   SEATS, TEAM, teamLabel, opponentTeam, seatsFromPerspective, pos, lastBidFor,
-  TURN_TIME_MS,
   useGameState,
 });
 

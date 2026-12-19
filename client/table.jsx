@@ -1,6 +1,6 @@
 {
 // Main table rendering and table-only widgets.
-const { useState, useEffect, useMemo } = React;
+const { useState, useMemo } = React;
 
 function CardFace({ rank, suit }) {
   const isRed = suit === '\u2665' || suit === '\u2666';
@@ -171,45 +171,16 @@ function CenterBadge({ phase, trump, contract, currentHigh }) {
   return null;
 }
 
-function Seat({ pos, name, initial, you, active, dealer, tricks, turnTime, lastBid, showBid }) {
+function Seat({ pos, name, active, dealer, tricks, lastBid, showBid }) {
   return (
-    <div className={`seat seat-${pos} ${active ? 'active' : ''}`}>
-      <div className={`avatar ${you ? 'you' : ''}`}>
-        {initial}
-        {dealer && <span className="dealer-chip" title="Dealer">D</span>}
-        {active && <TimerRing start={turnTime} duration={TURN_TIME_MS} />}
-      </div>
+    <div className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
       <div className="player-name">
         <span>{name}</span>
-        {showBid ? (
-          <span className="bid-tag">{lastBid ? (lastBid.pass ? 'Pass' : `${lastBid.level}${lastBid.mode === 'low' ? 'L' : 'H'}`) : '—'}</span>
-        ) : (
-          <span className="tricks"><b>{tricks}</b>/12</span>
-        )}
+        {dealer && <small title="Dealer">D</small>}
+        {showBid ? lastBid && <span>{lastBid.pass ? 'Pass' : lastBid.level + (lastBid.mode === 'low' ? 'L' : 'H')}</span>
+          : <span title="Tricks won">{tricks}</span>}
       </div>
     </div>
-  );
-}
-
-function TimerRing({ start, duration }) {
-  const [t, setT] = useState(0);
-  useEffect(() => {
-    let raf;
-    const loop = () => {
-      const elapsed = Math.min(duration, Date.now() - start);
-      setT(elapsed / duration);
-      if (elapsed < duration) raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [start, duration]);
-  const r = 30;
-  const c = 2 * Math.PI * r;
-  return (
-    <svg className="timer-ring" viewBox="0 0 68 68">
-      <circle cx="34" cy="34" r={r} stroke="oklch(0.78 0.13 85)"
-              strokeDasharray={c} strokeDashoffset={c * t} />
-    </svg>
   );
 }
 
@@ -224,11 +195,14 @@ function OppHand({ pos, count, pattern }) {
 }
 
 function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
+  const [preview, setPreview] = useState(null);
   const total = hand.length;
-  const spread = Math.max(0, total - 1) * 36;
+  const spread = Math.max(0, total - 1) * 42;
 
   return (
     <div className="player-hand" style={{ width: 'min(calc(100vw - 24px), calc(var(--card-w) + ' + spread + 'px))' }}>
+      {isMyTurn && hand.some(card => card.id === preview) &&
+        <div className="tap-hint" role="status">Tap again to play</div>}
       {hand.map((card, i) => {
         const center = (total - 1) / 2;
         const offset = i - center;
@@ -244,13 +218,20 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
         const isDiscarding = kittyMode && kittyDiscards.includes(card.id);
         const transform = `translateX(var(--fan-x)) translateY(calc(var(--fan-y) + var(--discard-lift))) rotate(var(--fan-angle))`;
 
-        const handleClick = () => {
+        const handleClick = event => {
           if (kittyMode) onToggleDiscard?.(card.id);
-          else onPlay(card);
+          else if (event.nativeEvent.pointerType === 'touch' && preview !== card.id) setPreview(card.id);
+          else {
+            setPreview(null);
+            onPlay(card);
+          }
         };
 
         return (
-          <div
+          <button type="button"
+            aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit]}
+            aria-pressed={kittyMode ? isDiscarding : undefined}
+            disabled={!kittyMode && !playable}
             key={card.id}
             className={`hand-card
               ${playable ? 'playable' : ''}
@@ -264,7 +245,7 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
               '--fan-x': `calc((min(100vw - 24px - var(--card-w), ${spread}px)) * ${fraction})`,
               '--fan-y': `${lift}px`,
               '--fan-angle': `${angle}deg`,
-              '--discard-lift': isDiscarding ? '-28px' : '0px',
+              '--discard-lift': (isDiscarding || (playable && preview === card.id)) ? '-28px' : '0px',
               ['--rest-transform']: transform,
             }}
             onClick={handleClick}
@@ -272,7 +253,7 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
             <CardFace rank={card.rank} suit={card.suit} />
             {isFromKitty && <div className="kitty-fresh-badge">New</div>}
             {isDiscarding && <div className="kitty-discard-mark">✕</div>}
-          </div>
+          </button>
         );
       })}
     </div>
@@ -369,8 +350,8 @@ function GameTable({ state, tweaks }) {
   const {
     multiplayer, playMode, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, trump, contract, bids,
     bidTurn, trickPlays, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands,
-    round, toast, turnStart, dealer, currentHigh, hand, isMyTurn, legalIds, teamA_tricks,
-    teamB_tricks, showHands, activeSeat, firstBidderPreview, seatName, seatInitial, viewSeats, viewPos,
+    round, toast, dealer, currentHigh, hand, isMyTurn, legalIds, teamA_tricks,
+    teamB_tricks, showHands, activeSeat, firstBidderPreview, seatName, viewSeats, viewPos,
     startMatch, handleMatchHandsChange, onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   } = state;
 
@@ -387,7 +368,7 @@ function GameTable({ state, tweaks }) {
           teamScore={teamScore}
           handsWon={handsWon}
           matchHands={matchHands}
-          onMatchHandsChange={handleMatchHandsChange}
+          onMatchHandsChange={isRemoteClient ? null : handleMatchHandsChange}
           dealer={dealer}
           contract={contract}
           mySeat={mySeat}
@@ -402,30 +383,11 @@ function GameTable({ state, tweaks }) {
           </>
         )}
 
-        <Seat pos="south" name={seatName(viewSeats.south)} initial={seatInitial(viewSeats.south)} you={mySeat === viewSeats.south}
-              active={activeSeat === viewSeats.south}
-              dealer={dealer === viewSeats.south}
-              tricks={tricksWon[viewSeats.south]} turnTime={turnStart}
-              lastBid={lastBidFor(bids, viewSeats.south)}
-              showBid={phase === 'bidding'} />
-        <Seat pos="west" name={seatName(viewSeats.west)} initial={seatInitial(viewSeats.west)} you={mySeat === viewSeats.west}
-              active={activeSeat === viewSeats.west}
-              dealer={dealer === viewSeats.west}
-              tricks={tricksWon[viewSeats.west]} turnTime={turnStart}
-              lastBid={lastBidFor(bids, viewSeats.west)}
-              showBid={phase === 'bidding'} />
-        <Seat pos="north" name={seatName(viewSeats.north)} initial={seatInitial(viewSeats.north)} you={mySeat === viewSeats.north}
-              active={activeSeat === viewSeats.north}
-              dealer={dealer === viewSeats.north}
-              tricks={tricksWon[viewSeats.north]} turnTime={turnStart}
-              lastBid={lastBidFor(bids, viewSeats.north)}
-              showBid={phase === 'bidding'} />
-        <Seat pos="east" name={seatName(viewSeats.east)} initial={seatInitial(viewSeats.east)} you={mySeat === viewSeats.east}
-              active={activeSeat === viewSeats.east}
-              dealer={dealer === viewSeats.east}
-              tricks={tricksWon[viewSeats.east]} turnTime={turnStart}
-              lastBid={lastBidFor(bids, viewSeats.east)}
-              showBid={phase === 'bidding'} />
+        {Object.entries(viewSeats).map(([position, seat]) => (
+          <Seat key={seat} pos={position} name={seat === mySeat ? 'You' : seatName(seat)}
+            active={activeSeat === seat} dealer={dealer === seat} tricks={tricksWon[seat]}
+            lastBid={lastBidFor(bids, seat)} showBid={phase === 'bidding'} />
+        ))}
 
         <div className="table-center">
           <CenterBadge phase={phase} trump={trump} contract={contract} currentHigh={currentHigh} />
@@ -491,7 +453,7 @@ function GameTable({ state, tweaks }) {
         {/* Bidding panel for human */}
         {phase === 'bidding' && (
           <BiddingPanel
-            myTurn={bidTurn === mySeat}
+            bidder={seatName(bidTurn)} myTurn={bidTurn === mySeat}
             currentHigh={currentHigh}
             onBid={onMyBid}
             bids={bids}
@@ -518,7 +480,7 @@ function GameTable({ state, tweaks }) {
             contract={contract}
             firstBidderPreview={firstBidderPreview}
             seatName={seatName}
-            onNewMatch={() => { if (!isRemoteClient) startMatch(matchHands); }}
+            onNewMatch={!isRemoteClient || multiplayer.isHost ? () => startMatch(matchHands) : null}
           />
         )}
 
