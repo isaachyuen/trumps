@@ -1,6 +1,6 @@
 {
 // Heads-up display and interaction panels.
-const { useState, useEffect } = React;
+const { useState } = React;
 const { bidGreaterThan } = window.TrumpsGameEngine;
 const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
@@ -194,22 +194,14 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
   // Bidding is one round: each player gets one call.
   // (Hand size is 12 after the kitty exchange. Tricks needed = level + 5, so a 7-bid means 12 of 12.)
   const levels = [1,2,3,4,5,6,7];
-  const [selectedLevel, setSelectedLevel] = useState(1);
-  const [selectedMode, setSelectedMode] = useState('high');
-  const candidate = { level: selectedLevel, mode: selectedMode };
-  const candidateAllowed = !currentHigh || bidGreaterThan(candidate, currentHigh);
-
-  const modeAllowed = (mode) => levels.some(level => !currentHigh || bidGreaterThan({ level, mode }, currentHigh));
-  const levelAllowed = (level) => !currentHigh || bidGreaterThan({ level, mode: selectedMode }, currentHigh);
-
-  useEffect(() => {
-    if (!candidateAllowed) {
-      const nextMode = ['high', 'low'].find(mode => modeAllowed(mode)) || 'high';
-      const nextLevel = levels.find(level => !currentHigh || bidGreaterThan({ level, mode: nextMode }, currentHigh)) || 7;
-      setSelectedMode(nextMode);
-      setSelectedLevel(nextLevel);
-    }
-  }, [currentHigh, candidateAllowed]);
+  const beats = bid => currentHigh ? bidGreaterThan(bid, currentHigh) : window.TrumpsGameEngine.canOpenBid(bid);
+  const legal = levels.flatMap(level => ['high', 'low'].map(mode => ({ level, mode }))).filter(beats);
+  const [choice, choose] = useState(null);
+  const candidate = choice && beats(choice) ? choice : legal[0];
+  const selectedMode = candidate?.mode;
+  const selectedLevel = candidate?.level;
+  const modeAllowed = mode => legal.some(bid => bid.mode === mode);
+  const levelAllowed = level => legal.some(bid => bid.level === level);
 
   return (
     <div className={`bidding-panel ${myTurn ? '' : 'waiting'}`}>
@@ -218,7 +210,7 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
           <span className="bp-dot" />
           Auction
         </div>
-        <div className="bp-sub">{myTurn ? 'Your one call' : 'Waiting…'}</div>
+        <div className="bp-sub">{myTurn ? 'Your turn to bid' : 'Waiting…'}</div>
       </div>
 
       <div className="bid-history">
@@ -242,7 +234,7 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
                 type="button"
                 className={`bid-level ${selectedLevel === level ? 'active' : ''} ${!allowed ? 'blocked' : ''}`}
                 disabled={!myTurn || !allowed}
-                onClick={() => setSelectedLevel(level)}
+                onClick={() => choose(legal.find(b => b.level === level && b.mode === selectedMode) || legal.find(b => b.level === level))}
               >
                 {level}
               </button>
@@ -259,7 +251,7 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
                 type="button"
                 className={selectedMode === mode ? 'active' : ''}
                 disabled={!myTurn || !allowed}
-                onClick={() => setSelectedMode(mode)}
+                onClick={() => choose(legal.find(b => b.mode === mode && b.level === selectedLevel) || legal.find(b => b.mode === mode))}
               >
                 {mode === 'low' ? 'Low' : 'High'}
               </button>
@@ -271,10 +263,10 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
       <div className="bid-actions">
         <button
           className="bid-submit"
-          disabled={!myTurn || !candidateAllowed}
+          disabled={!myTurn || !candidate}
           onClick={() => onBid(candidate)}
         >
-          Call {selectedLevel} {selectedMode === 'low' ? 'Low' : 'High'}
+          {candidate ? 'Bid ' + selectedLevel + (selectedMode === 'low' ? ' Low' : ' High') : 'No higher bid'}
         </button>
         <button
           className="bid-pass"
