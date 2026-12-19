@@ -1,8 +1,89 @@
 {
 // Main table rendering and table-only widgets.
-const { useState: useTableState, useEffect: useTableEffect } = React;
-const useState = useTableState;
-const useEffect = useTableEffect;
+const { useState, useEffect, useMemo } = React;
+
+function CardFace({ rank, suit }) {
+  const isRed = suit === '\u2665' || suit === '\u2666';
+  const suitClass = {
+    '\u2663': 'clubs',
+    '\u2666': 'diamonds',
+    '\u2665': 'hearts',
+    '\u2660': 'spades',
+  }[suit] || '';
+  const isFace = ['J','Q','K'].includes(rank);
+  const isAce = rank === 'A';
+
+  // pip layouts for number cards
+  const pipLayout = useMemo(() => {
+    if (isFace || isAce) return null;
+    const n = parseInt(rank === 'A' ? '1' : rank, 10);
+    return n;
+  }, [rank, isFace, isAce]);
+
+  return (
+    <div className={`card-face ${isRed ? 'red' : ''} ${suitClass} ${isFace ? 'face-card' : ''}`}>
+      <div className="corner tl">
+        <div className="rank">{rank}</div>
+        <div className="corner-suit">{suit}</div>
+      </div>
+      <div className="corner br">
+        <div className="rank">{rank}</div>
+        <div className="corner-suit">{suit}</div>
+      </div>
+
+      {isFace ? (
+        <div className="face-letter" data-suit={suit}>{rank}</div>
+      ) : isAce ? (
+        <div className="center-suit">{suit}</div>
+      ) : (
+        <PipGrid n={pipLayout} suit={suit} />
+      )}
+    </div>
+  );
+}
+
+// Render pip grids in classic playing-card layouts
+function PipGrid({ n, suit }) {
+  // positions in % of card area, in a 3-col x 5-row grid
+  const layouts = {
+    2:  [[2,1],[2,5]],
+    3:  [[2,1],[2,3],[2,5]],
+    4:  [[1,1],[3,1],[1,5],[3,5]],
+    5:  [[1,1],[3,1],[2,3],[1,5],[3,5]],
+    6:  [[1,1],[3,1],[1,3],[3,3],[1,5],[3,5]],
+    7:  [[1,1],[3,1],[2,2],[1,3],[3,3],[1,5],[3,5]],
+    8:  [[1,1],[3,1],[2,2],[1,3],[3,3],[2,4],[1,5],[3,5]],
+    9:  [[1,1],[3,1],[1,2.3],[3,2.3],[2,3],[1,3.7],[3,3.7],[1,5],[3,5]],
+    10: [[1,1],[3,1],[1,2.2],[3,2.2],[2,1.9],[2,4.1],[1,3.8],[3,3.8],[1,5],[3,5]],
+  };
+  const positions = layouts[n] || Array.from({ length: n }, (_, i) => [
+    i % 2 === 0 ? 1 : 3,
+    Math.floor(i / 2) + 1,
+  ]);
+
+  return (
+    <div style={{
+      position: 'absolute',
+      inset: '31% 37% 36%',
+    }}>
+      {positions.map(([col, row], i) => (
+        <span key={i} className={`pip-suit ${suit === '\u2663' ? 'clubs' : suit === '\u2660' ? 'spades' : ''}`} style={{
+          position: 'absolute',
+          left: `${((col - 1) / 2) * 100}%`,
+          top: `${((row - 1) / 4) * 100}%`,
+          fontSize: 'calc(var(--card-w) * 0.18)',
+          lineHeight: 1,
+          fontFamily: '"Bookman Old Style", serif',
+          transform: `translate(-50%, -50%) ${row > 3 ? 'rotate(180deg)' : ''}`,
+        }}>{suit}</span>
+      ))}
+    </div>
+  );
+}
+
+function CardBack({ pattern = 'diamonds' }) {
+  return <div className={`card-back ${pattern}`} />;
+}
 
 function TopBar({ round, phase, matchHands, handsWon, multiplayer, playMode, mySeat }) {
   const phaseLabel = phase === 'dealing' ? 'Dealing' : phase === 'bidding' ? 'Bidding' : phase === 'chooseTrump' ? 'Trump' : phase === 'reveal' ? 'Contract' : phase === 'play' ? 'In play' : phase === 'matchEnd' ? 'Match end' : 'Round end';
@@ -287,7 +368,7 @@ function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
   );
 }
 
-function GameTable({ state, tweaks, editMode, setTweaks }) {
+function GameTable({ state, tweaks }) {
   const {
     multiplayer, playMode, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, trump, contract, bids,
     bidTurn, trickPlays, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands,
@@ -466,34 +547,9 @@ function GameTable({ state, tweaks, editMode, setTweaks }) {
         {toast && <div className="toast">{toast}</div>}
       </div>
 
-      {editMode && (
-        <TweaksPanel title="Tweaks">
-          <TweakSection title="Theme">
-            <TweakRadio value={tweaks.theme} onChange={(v) => setTweaks({ theme: v })}
-              options={[{value:'light',label:'Light'},{value:'dark',label:'Dark'},{value:'sepia',label:'Sepia'}]} />
-          </TweakSection>
-          <TweakSection title="Felt color">
-            <TweakRadio value={tweaks.felt} onChange={(v) => setTweaks({ felt: v })}
-              options={[{value:'green',label:'Green'},{value:'blue',label:'Blue'},{value:'burgundy',label:'Burgundy'},{value:'charcoal',label:'Charcoal'}]} />
-          </TweakSection>
-          <TweakSection title="Density">
-            <TweakRadio value={tweaks.density} onChange={(v) => setTweaks({ density: v })}
-              options={[{value:'compact',label:'Compact'},{value:'comfortable',label:'Comfortable'},{value:'roomy',label:'Roomy'}]} />
-          </TweakSection>
-          <TweakSection title="Card back">
-            <TweakRadio value={tweaks.cardBack} onChange={(v) => setTweaks({ cardBack: v })}
-              options={[{value:'diamonds',label:'Diamonds'},{value:'weave',label:'Weave'},{value:'lines',label:'Lines'},{value:'solid',label:'Solid'}]} />
-          </TweakSection>
-        </TweaksPanel>
-      )}
     </div>
   );
 }
 
-
-Object.assign(window, {
-  TopBar, OnlineRoomControl, CenterBadge, Seat, TimerRing, OppHand, PlayerHand,
-  KittyStack, DealingAnimation, GameTable,
-});
-
+Object.assign(window, { CardFace, GameTable });
 }

@@ -90,6 +90,12 @@ async function main() {
 
     const app = await openPage(debugPort, `http://127.0.0.1:${serverPort}/trumps_table.html`);
     await waitFor(app, `document.querySelector('#start-title')?.textContent === 'Choose a table'`);
+    await evalValue(app, "window.postMessage({ type: '__activate_edit_mode' }, '*')");
+    await waitFor(app, "document.querySelectorAll('.twk-panel [role=radiogroup]').length === 4");
+    await clickButtonByText(app, 'Dark');
+    await waitFor(app, "document.documentElement.dataset.theme === 'dark'");
+    await click(app, '.twk-x');
+    await waitFor(app, "!document.querySelector('.twk-panel')");
     await fill(app, '#start-player-name', 'UI Smoke Host');
     await clickButtonByText(app, 'Host Game');
     await waitFor(app, `document.querySelector('.lobby-code b')?.textContent?.length === 5`);

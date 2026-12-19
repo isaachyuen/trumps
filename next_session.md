@@ -17,14 +17,11 @@ The frontend loads React and Babel from CDNs, so internet access is required unl
 ## File Map
 
 - `trumps_table.html`: static entry point and browser script loading order.
-- `app.jsx`: top-level screen routing and visual tweak integration.
-- `game_state.jsx`: thin React adapter for shared-engine local play and online state projections.
+- `app.jsx`: start screen, lobby, routing and theme settings.
+- `game_state.jsx`: seat helpers and React adapter for shared-engine local play and online state projections.
 - `shared/game_engine.js`: server-authoritative multiplayer engine, validation, bots, timers, scoring, and private state projections.
-- `seat_helpers.js`: seat topology, names, teams, and viewer perspective.
-- `lobby.jsx`: start screen and multiplayer lobby.
-- `table.jsx`: game table and card-hand UI.
-- `panels.jsx`: bidding, trump, kitty, score, and action panels.
-- `card.jsx`: card rendering.
+- `table.jsx`: game table, card rendering and hand UI.
+- `panels.jsx`: bidding, trump, kitty, score, action and visual tweak panels.
 - `styles.css`: application styling and animations.
 - `multiplayer_protocol.js`: protocol version, event names, seats, and room-code helpers.
 - `multiplayer_client.js`: browser WebSocket hook and explicit game commands.
