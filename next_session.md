@@ -8,23 +8,23 @@ npm install
 npm start
 ```
 
-Open `http://localhost:8001/trumps_table.html`.
+Open `http://localhost:8001/`.
 
-Other devices on the same LAN can use `http://<host-ip>:8001/trumps_table.html`.
+Other devices on the same LAN can use `http://<host-ip>:8001/`.
 
-The frontend loads React and Babel from CDNs, so internet access is required unless those assets are already cached. After changing a browser-loaded script or stylesheet, bump its `?v=` query in `trumps_table.html`.
+The frontend loads React and Babel from CDNs, so internet access is required unless those assets are already cached. After changing a browser-loaded script or stylesheet, bump its `?v=` query in `index.html`.
 
 ## File Map
 
-- `trumps_table.html`: static entry point and browser script loading order.
-- `app.jsx`: start screen, lobby, routing and theme settings.
-- `game_state.jsx`: seat helpers and React adapter for shared-engine local play and online state projections.
+- `index.html`: static entry point and browser script loading order.
+- `client/app.jsx`: start screen, lobby, routing and theme settings.
+- `client/game_state.jsx`: seat helpers and React adapter for shared-engine local play and online state projections.
 - `shared/game_engine.js`: server-authoritative multiplayer engine, validation, bots, timers, scoring, and private state projections.
-- `table.jsx`: game table, card rendering and hand UI.
-- `panels.jsx`: bidding, trump, kitty, score, action and visual tweak panels.
-- `styles.css`: application styling and animations.
-- `multiplayer_protocol.js`: protocol version, event names, seats, and room-code helpers.
-- `multiplayer_client.js`: browser WebSocket hook and explicit game commands.
+- `client/table.jsx`: game table, card rendering and hand UI.
+- `client/panels.jsx`: bidding, trump, kitty, score, action and visual tweak panels.
+- `client/styles.css`: application styling and animations.
+- `shared/multiplayer_protocol.js`: protocol version, event names, seats, and room-code helpers.
+- `client/multiplayer_client.js`: browser WebSocket hook and explicit game commands.
 - `server.js`: static server, rooms, reconnect tokens, authoritative matches, revisions, scheduling, and abandoned-room cleanup.
 - `tests/game_engine_test.js`: engine, validation, privacy, and bot-match tests.
 - `tests/browser_smoke_test.js`: WebSocket and real browser integration test.
@@ -80,7 +80,7 @@ Key rules:
 
 ## Deal Animation
 
-- Implemented by `DealingAnimation` in `table.jsx`.
+- Implemented by `DealingAnimation` in `client/table.jsx`.
 - Cards originate from the dealer side and advance clockwise by visible table position.
 - The dealer is included in the dealing cycle.
 - Current local and server deal duration is 4300 ms.
@@ -114,7 +114,7 @@ git diff --check
 - Reconnect cancellation of pending room cleanup.
 - Real HTML/Babel/React rendering through host, seat selection, and match start.
 
-The browser test requires access to the React and Babel CDNs used by `trumps_table.html`.
+The browser test requires access to the React and Babel CDNs used by `index.html`.
 
 ## Remaining Risks
 
@@ -135,24 +135,6 @@ The browser test requires access to the React and Babel CDNs used by `trumps_tab
 
 ## Git State
 
-Current branch:
-
-```text
-codex/server-authoritative-multiplayer
-```
-
-Latest commits:
-
-```text
-c429d29 Add room cleanup and host transfer
-20fc4a9 Consolidate local and server game engines
-da66cb7 Make multiplayer server authoritative
-```
-
-Draft pull request:
-
-```text
-https://github.com/isaachyuen/trumps/pull/4
-```
+PR #6 merged the UI consolidation into main.
 
 Check `git status -sb` and the pull request state before starting or publishing additional work.
