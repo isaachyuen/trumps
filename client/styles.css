@@ -1487,6 +1487,7 @@ body { background: var(--bg); color: var(--ink); }
   height: calc(var(--card-h) * 0.9);
 }
 .kitty-stack.face-up .kitty-stack-card {
+  left:calc(50% - var(--card-w) * .45);
   width: calc(var(--card-w) * 0.9);
   height: calc(var(--card-h) * 0.9);
   animation: kitty-flip 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -1876,7 +1877,10 @@ body { background: var(--bg); color: var(--ink); }
   .stage .team-name { max-width:calc(49vw - 54px); }
   .stage .seat-north { top:116px; }
   .stage .seat .player-name { max-width:104px; }
-  .stage .kitty-stack:not(.face-up) { top: 29%; }
+  .stage .kitty-stack:not(.face-up) { top: 31%; }
+  .stage .kitty-stack.face-up { top: 40%; }
+  .stage:has(.kitty-stack.face-up) .seat-north { display:none; }
+  .stage .kitty-fresh-badge { left:9px; top:-14px; padding:1px 2px; font-size:7px; letter-spacing:0; }
   .stage .bp-title { font-size:16px; }
   .stage .bp-sub { font-size:10px; }
   .stage .bid-chip .bc-seat { max-width:42px; }
@@ -1901,4 +1905,43 @@ body { background: var(--bg); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition:none !important; }
   .deal-card { display:none; }
+}
+
+/* Rules and audio controls */
+.table-tools { display:flex; align-items:center; gap:18px; }
+.start-screen .table-tools { margin-top:16px; justify-content:center; }
+.table-tools > button, .table-tools form button {
+  border:0; border-radius:4px; background:transparent; font:600 13px Inter,system-ui,sans-serif;
+  color:#f3dbab; min-height:40px; padding:0 4px; cursor:pointer; white-space:nowrap;
+}
+.table-tools > button:hover { text-decoration:underline; }
+.table-tools dialog {
+  margin:auto; border:0; padding:clamp(20px,4vw,36px); width:min(90vw,490px); max-height:84dvh;
+  background:#fffaed; color:#123b30; text-align:left; border-radius:12px; white-space:normal;
+  font:15px/1.52 Inter,system-ui,sans-serif;
+}
+.table-tools dialog::backdrop { background:#021912bc; }
+.table-tools form { float:right; }
+.table-tools form button { color:#123b30; padding:0 10px; border:1px solid #42695b; }
+.table-tools form button:hover { background:#123b30; color:white; }
+.table-tools h2 { font:italic bold 30px Georgia,serif; margin-bottom:14px; }
+.table-tools h3 { margin-top:16px; font:bold 19px Georgia,serif; }
+.table-tools p { margin:8px 0; }
+.topbar .online-status :is(b,em) { color:#f7ebca; }
+:focus-visible { outline:3px solid #bf7727; outline-offset:3px; }
+.start-screen :focus-visible, .topbar :focus-visible { outline-color:#f9cf71; }
+.sr-only { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+@media(max-width:860px) {
+  .topbar { flex-wrap:wrap; padding:4px 12px; }
+  .topbar .brand { font-size:22px; }
+  .topbar .topbar-meta { order:3; width:100%; justify-content:space-between; min-height:26px; }
+  .topbar .table-tools { gap:8px; }
+  .topbar .table-tools > button { font-size:12px; }
+  .topbar .online-status em { display:none; }
+}
+@media(max-width:600px) {
+  .kp-body { grid-template-columns:1fr auto; }
+  .kp-cards { grid-column:1/-1; justify-content:center; }
+  .kp-counter { border:0; padding:0; }
+  .stage .action-bar { max-width:calc(100vw - 20px); }
 }
