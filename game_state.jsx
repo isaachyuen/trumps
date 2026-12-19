@@ -3,6 +3,61 @@
 const { useEffect, useCallback, useState } = React;
 const GAME_ENGINE = window.TrumpsGameEngine;
 
+const { SEATS, NEXT, TEAM } = GAME_ENGINE;
+const TEAM_SEATS = {
+  A: ['S', 'N'],
+  B: ['W', 'E'],
+};
+const SEAT_NAMES = { S: 'South', W: 'West', N: 'North', E: 'East' };
+const TEAM_FIRST_DEALER = { A: 'S', B: 'W' };
+const OTHER_TEAM = { A: 'B', B: 'A' };
+
+function seatName(seat, names = {}) {
+  return names?.[seat] || SEAT_NAMES[seat] || seat;
+}
+
+function seatInitial(seat, names = {}) {
+  return (seatName(seat, names).slice(0, 1).toUpperCase() || seat);
+}
+
+function teamLabel(team, nameForSeat = seatName) {
+  return (TEAM_SEATS[team] || []).map(nextSeat => nameForSeat(nextSeat)).join(' & ');
+}
+
+function opponentTeam(team) {
+  return OTHER_TEAM[team];
+}
+
+function seatNameForGame(nextSeat, { mySeat = 'S', playerName = 'South', room } = {}) {
+  if (nextSeat === mySeat && (!room?.seats?.[nextSeat]?.name)) return playerName;
+  return room?.seats?.[nextSeat]?.name || seatName(nextSeat);
+}
+
+function seatNamesForGame(context = {}) {
+  return Object.fromEntries(SEATS.map(nextSeat => [nextSeat, seatNameForGame(nextSeat, context)]));
+}
+
+function seatsFromPerspective(nextSeat = 'S') {
+  const west = NEXT[nextSeat];
+  const north = NEXT[west];
+  const east = NEXT[north];
+  return { south: nextSeat, west, north, east };
+}
+
+function pos(nextSeat, perspectiveSeat = 'S') {
+  const seats = seatsFromPerspective(perspectiveSeat);
+  if (nextSeat === seats.south) return 'south';
+  if (nextSeat === seats.west) return 'west';
+  if (nextSeat === seats.north) return 'north';
+  if (nextSeat === seats.east) return 'east';
+  return 'south';
+}
+
+function lastBidFor(bids, nextSeat) {
+  for (let i = bids.length - 1; i >= 0; i--) if (bids[i].seat === nextSeat) return bids[i];
+  return null;
+}
+
 const TURN_TIME_MS = 12000;
 
 const EMPTY_GAME_STATE = {
@@ -62,8 +117,7 @@ function useGameState() {
   const effectiveMultiplayerRole = playMode === 'host'
     ? (multiplayer.isHost ? 'host' : 'join')
     : multiplayerRole;
-  const isRemoteClient = isRemoteClientForGame(playMode, effectiveMultiplayerRole);
-  const isHostClient = isHostClientForGame(playMode, effectiveMultiplayerRole);
+  const isRemoteClient = playMode === 'host';
   const gameState = normalizeGameState(isRemoteClient ? multiplayer.gameState : localState);
   const {
     phase,
@@ -95,7 +149,7 @@ function useGameState() {
     pendingTimer,
   } = gameState;
 
-  const mySeat = getMySeat(playMode, multiplayer);
+  const mySeat = isRemoteClient ? (multiplayer.seat || 'S') : 'S';
   const currentHigh = bids.filter(bid => !bid.pass).slice(-1)[0] || null;
   const lowSortActive = contract?.mode === 'low' || currentHigh?.mode === 'low';
   const hand = GAME_ENGINE.sortHand(hands?.[mySeat] || [], lowSortActive);
@@ -238,7 +292,7 @@ function useGameState() {
   const viewPos = seat => pos(seat, mySeat);
 
   return {
-    multiplayer, playMode, multiplayerRole: effectiveMultiplayerRole, playerName, mySeat, isRemoteClient, isHostClient,
+    multiplayer, playMode, multiplayerRole: effectiveMultiplayerRole, playerName, mySeat, isRemoteClient,
     phase, hands, kitty, kittyRevealed, kittyDiscards, trump, contract, bids, bidMode, bidTurn,
     trickPlays, playedCards, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands, round,
     toast, turnStart, dealer, dealerDraw, firstDealer, nextDealerByTeam, nextRoundDealer,
@@ -250,6 +304,7 @@ function useGameState() {
 }
 
 Object.assign(window, {
+  SEATS, TEAM, teamLabel, opponentTeam, seatsFromPerspective, pos, lastBidFor,
   TURN_TIME_MS,
   useGameState,
 });
