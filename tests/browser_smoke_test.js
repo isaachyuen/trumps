@@ -89,7 +89,7 @@ async function main() {
     assert.ok(progressed.revision > 1, 'server advances state after host disconnect');
 
     const app = await openPage(debugPort, `http://127.0.0.1:${serverPort}/`);
-    await waitFor(app, `document.querySelector('#start-title')?.textContent === 'Choose a table'`);
+    await waitFor(app, `document.querySelector('#start-title')?.textContent === 'Trumps'`);
     await evalValue(app, "window.postMessage({ type: '__activate_edit_mode' }, '*')");
     await waitFor(app, "document.querySelectorAll('.twk-panel [role=radiogroup]').length === 4");
     await clickButtonByText(app, 'Dark');
@@ -105,16 +105,17 @@ async function main() {
     await waitFor(app, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
 
     const localApp = await openPage(debugPort, `http://127.0.0.1:${serverPort}/index.html`);
-    await waitFor(localApp, `document.querySelector('#start-title')?.textContent === 'Choose a table'`);
+    await waitFor(localApp, `document.querySelector('#start-title')?.textContent === 'Trumps'`);
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    assert.ok(await evalValue(localApp, "document.querySelector('.start-screen').scrollWidth <= innerWidth"), 'home fits on mobile');
     await fill(localApp, '#start-player-name', 'Local Smoke Player');
-    await clickButtonByText(localApp, 'Play Local');
+    await clickButtonByText(localApp, 'Play Solo');
     await waitFor(localApp, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
     await waitFor(localApp, `
       document.querySelector('.center-disc.bidding') &&
       document.querySelector('.center-disc.bidding')?.textContent?.includes('Auction')
     `);
 
-    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await waitFor(localApp, `document.querySelectorAll('.hand-card').length === 12 &&
       [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
       document.querySelector('.hud').getBoundingClientRect().right < document.querySelector('.score-card').getBoundingClientRect().left`);
