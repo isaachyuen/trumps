@@ -182,6 +182,17 @@ async function main() {
     await waitFor(localApp, "document.querySelectorAll('.hand-card[aria-pressed=true]').length === 4");
     await click(localApp, '.kp-confirm');
     await waitFor(localApp, "document.querySelector('.hand-card.playable')");
+    await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    for (const index of [0, 1]) {
+      const point = await evalValue(localApp, `(() => {
+        const r = document.querySelectorAll('.hand-card.playable')[${index}].getBoundingClientRect();
+        return { x: r.left + 15, y: r.top + r.height / 2 };
+      })()`);
+      await localApp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+      await localApp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await waitFor(localApp, `document.querySelector('.tap-hint') && document.querySelectorAll('.hand-card.playable')[${index}].classList.contains('preview')`);
+    }
+    await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     await evalValue(localApp, "document.querySelector('.hand-card.playable').focus()");
     await localApp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
     await localApp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });

@@ -167,6 +167,7 @@ function OppHand({ pos, count, pattern }) {
 
 function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
   const [preview, setPreview] = useState(null);
+  const previewCard = isMyTurn && hand.find(card => card.id === preview);
   const total = hand.length;
   const spread = Math.max(0, total - 1) * 42;
   const width = 'min(calc(100vw - 44px), calc(var(--card-w) + ' + spread + 'px))';
@@ -175,8 +176,7 @@ function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyM
 
   return (
     <div className="player-hand" style={{ width }}>
-      {isMyTurn && hand.some(card => card.id === preview) &&
-        <div className="tap-hint" role="status">Tap again to play</div>}
+      {previewCard && <div className="tap-hint" role="status">Tap again to play {previewCard.rank}{previewCard.suit}</div>}
       {hand.map((card, i) => {
         const center = (total - 1) / 2;
         const offset = i - center;
@@ -189,7 +189,6 @@ function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyM
         const playable = isMyTurn && isLegal;
         const isFromKitty = kittyMode && kittyIds.includes(card.id);
         const isDiscarding = kittyMode && kittyDiscards.includes(card.id);
-        const transform = `translateX(var(--fan-x)) translateY(calc(var(--fan-y) + var(--discard-lift))) rotate(var(--fan-angle))`;
 
         const handleClick = event => {
           if (kittyMode) onToggleDiscard?.(card.id);
@@ -208,6 +207,7 @@ function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyM
             key={card.id}
             className={`hand-card
               ${playable ? 'playable' : ''}
+              ${previewCard === card ? 'preview' : ''}
               ${isMyTurn && !isLegal ? 'disabled' : ''}
               ${kittyMode ? 'kitty-pickable' : ''}
               ${isDiscarding ? 'kitty-selected' : ''}
@@ -218,8 +218,7 @@ function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyM
               '--fan-x': `calc((${width} - var(--card-w)) * ${fraction})`,
               '--fan-y': `calc(${lift}px * var(--fan-depth, 1))`,
               '--fan-angle': `${angle}deg`,
-              '--discard-lift': (isDiscarding || (playable && preview === card.id)) ? '-28px' : '0px',
-              ['--rest-transform']: transform,
+              '--discard-lift': isDiscarding || previewCard === card ? '-28px' : '0px',
             }}
             onClick={handleClick}
           >
