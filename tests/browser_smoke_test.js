@@ -136,11 +136,15 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
     assert.ok(await evalValue(localApp, "document.querySelector('.bid-level').disabled && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
 
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
+    await waitFor(localApp, "document.querySelector('.bidding-panel').getBoundingClientRect().top >= document.querySelector('.stage').getBoundingClientRect().top");
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await click(localApp, '.bid-level:last-child');
     await click(localApp, '.bid-submit');
     await waitFor(localApp, "document.querySelector('.trump-picker')");
     await click(localApp, '.tp-suits button');
     await waitFor(localApp, "document.querySelector('.kp-confirm')");
+    await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 16 && [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().left >= 0 && card.getBoundingClientRect().right <= innerWidth)");
     await evalValue(localApp, "[...document.querySelectorAll('.hand-card')].slice(0,4).forEach(card => card.click())");
     await waitFor(localApp, "document.querySelectorAll('.hand-card[aria-pressed=true]').length === 4");
     await click(localApp, '.kp-confirm');
