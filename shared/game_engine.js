@@ -352,7 +352,8 @@
     if (state.bids.every(bid => bid.pass)) {
       return {
         ...state,
-        toast: 'All passed - redealing',
+        bidTurn: null,
+        toast: 'All passed — redealing',
         pendingTimer: schedule('redeal', DELAYS.redeal, now, { roundDealer: state.dealer }),
       };
     }
