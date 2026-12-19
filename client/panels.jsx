@@ -102,7 +102,7 @@ function TrumpPicker({ mode, level, onChoose }) {
 function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
   // Bidding is one round: each player gets one call.
   // (Hand size is 12 after the kitty exchange. Tricks needed = level + 5, so a 7-bid means 12 of 12.)
-  const levels = [1,2,3,4,5,6,7];
+  const levels = [3, 4, 5, 6, 7];
   const beats = bid => currentHigh ? bidGreaterThan(bid, currentHigh) : window.TrumpsGameEngine.canOpenBid(bid);
   const legal = levels.flatMap(level => ['high', 'low'].map(mode => ({ level, mode }))).filter(beats);
   const [choice, choose] = useState(null);
@@ -117,7 +117,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
       <div className="bp-header">
         <div className="bp-title" role="status">
           <span className="bp-dot" />
-          {myTurn ? "Your turn to bid" : bidder + " is bidding"}
+          {myTurn ? (candidate ? "Your bid" : "7 Low is the highest bid") : bidder + " is bidding"}
         </div>
         <div className="bp-sub">{candidate && myTurn ? (selectedLevel + 5) + ' of 12 tricks' : ''}</div>
       </div>
@@ -133,7 +133,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
         ))}
       </div>
 
-      <div className="bid-picker">
+      {myTurn && candidate && <div className="bid-picker">
         <div className="bid-levels" aria-label="Bid level">
           {levels.map(level => {
             const allowed = levelAllowed(level);
@@ -143,7 +143,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
                 type="button"
                 className={`bid-level ${selectedLevel === level ? 'active' : ''} ${!allowed ? 'blocked' : ''}`}
                 aria-pressed={selectedLevel === level}
-                disabled={!myTurn || !allowed}
+                disabled={!allowed}
                 onClick={() => choose(legal.find(b => b.level === level && b.mode === selectedMode) || legal.find(b => b.level === level))}
               >
                 {level}
@@ -161,7 +161,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
                 type="button"
                 className={selectedMode === mode ? 'active' : ''}
                 aria-pressed={selectedMode === mode}
-                disabled={!myTurn || !allowed}
+                disabled={!allowed}
                 onClick={() => choose(legal.find(b => b.mode === mode && b.level === selectedLevel) || legal.find(b => b.mode === mode))}
               >
                 {mode === 'low' ? 'Low' : 'High'}
@@ -169,24 +169,22 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
             );
           })}
         </div>
-      </div>
+      </div>}
 
-      <div className="bid-actions">
-        <button
+      {myTurn && <div className="bid-actions">
+        {candidate && <button
           className="bid-submit"
-          disabled={!myTurn || !candidate}
           onClick={() => onBid(candidate)}
         >
-          {candidate ? 'Bid ' + selectedLevel + (selectedMode === 'low' ? ' Low' : ' High') : 'No higher bid'}
-        </button>
+          Bid {selectedLevel} {selectedMode === 'low' ? 'Low' : 'High'}
+        </button>}
         <button
           className="bid-pass"
-          disabled={!myTurn}
           onClick={() => onBid({ pass: true })}
         >
           Pass
         </button>
-      </div>
+      </div>}
     </div>
   );
 }

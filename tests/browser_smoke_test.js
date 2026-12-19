@@ -163,11 +163,15 @@ async function main() {
       [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
       !document.querySelector('.kitty-stack, .hud, .score-card')`);
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
-    assert.ok(await evalValue(localApp, "document.querySelector('.bid-level').disabled && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
+    assert.ok(await evalValue(localApp, "document.querySelectorAll('.bid-level').length === 5 && document.querySelector('.bid-level').ariaPressed === 'true' && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
 
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
     await waitFor(localApp, "document.querySelector('.bidding-panel').getBoundingClientRect().top >= document.querySelector('.stage').getBoundingClientRect().top");
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await click(localApp, '.bid-mode-toggle button:first-child');
+    await waitFor(localApp, "document.querySelector('.bid-submit').textContent === 'Bid 4 High' && document.querySelector('.bp-sub').textContent === '9 of 12 tricks'");
+    await click(localApp, '.bid-level:first-child');
+    await waitFor(localApp, "document.querySelector('.bid-submit').textContent === 'Bid 3 Low'");
     await click(localApp, '.bid-level:last-child');
     await click(localApp, '.bid-submit');
     await waitFor(localApp, "document.querySelector('.trump-picker')");
