@@ -187,29 +187,20 @@
   }
 
   function botBid(hand, currentBid, partnerBid) {
+    // Keep a winning partner's target intact.
+    if (currentBid && partnerBid && currentBid.seat === partnerBid.seat) return { pass: true };
     const partnerBonus = partnerBid && !partnerBid.pass ? 1.2 + partnerBid.level * 0.2 : 0;
     const candidates = [];
     for (const suit of BID_SUITS) {
       for (const mode of ['high', 'low']) {
-        const score = evaluateHand(hand, suit, mode) + partnerBonus;
+        // Low awards points for more ranks than High. Offset that bias before bidding.
+        const score = evaluateHand(hand, suit, mode) + partnerBonus - (mode === 'low' ? 3 : 0);
         candidates.push({ level: bidLevelFromScore(score), mode, score });
       }
     }
     candidates.sort((left, right) =>
       right.level - left.level || right.score - left.score || (left.mode === 'low' ? -1 : 1));
-    let choice = candidates.find(candidate => currentBid ? bidGreaterThan(candidate, currentBid) : canOpenBid(candidate));
-    if (!choice && !currentBid && candidates.length) {
-      choice = candidates[0].mode === 'low'
-        ? { ...candidates[0], level: Math.max(3, candidates[0].level) }
-        : { ...candidates[0], level: Math.max(4, candidates[0].level) };
-    }
-    if (!choice && currentBid) {
-      const best = candidates[0];
-      if (best && best.score >= 32 && currentBid.level < 5) {
-        choice = { level: currentBid.level + 1, mode: best.mode };
-        if (!bidGreaterThan(choice, currentBid)) choice = null;
-      }
-    }
+    const choice = candidates.find(bid => currentBid ? bidGreaterThan(bid, currentBid) : canOpenBid(bid));
     return choice ? { level: choice.level, mode: choice.mode } : { pass: true };
   }
 
@@ -229,17 +220,19 @@
       if (isDeclarerSide && trumpCards.length && shouldPullTrumpOnLead(hand, trump, remainingBySuit)) {
         return sortStrongestFirst(trumpCards, low)[0];
       }
-      const bossCards = legal.filter(card => card.suit !== trump && isLikelyBoss(card, remainingBySuit, low));
+      const exposed = suit => remainingBySuit[trump]?.length && SEATS.some(other =>
+        TEAM[other] !== botTeam && context.voids?.[other]?.[suit] && !context.voids[other][trump]);
+      const bossCards = legal.filter(card => card.suit !== trump && !exposed(card.suit) && isLikelyBoss(card, remainingBySuit, low));
       if (bossCards.length) return sortStrongestFirst(bossCards, low)[0];
       const leadGroup = SUITS.map(suit => {
         const cards = legal.filter(card => card.suit === suit);
         const handSuitLength = hand.filter(card => card.suit === suit).length;
         const strongest = sortStrongestFirst(cards, low)[0];
         const bossCount = cards.filter(card => isLikelyBoss(card, remainingBySuit, low)).length;
-        const trumpPenalty = suit === trump ? 2.5 : 0;
+        const trumpPenalty = suit === trump ? 2.5 : exposed(suit) ? 5 : 0;
         const shortSuitBonus = !isDeclarerSide && suit !== trump && handSuitLength <= 2 ? 1.2 : 0;
         const score = cards.length + bossCount * 2 + shortSuitBonus - trumpPenalty +
-          (strongest ? cardValue(strongest, low) / 20 : 0);
+          (strongest ? (low ? 15 - cardValue(strongest, true) : cardValue(strongest)) / 20 : 0);
         return { cards, score };
       }).filter(group => group.cards.length).sort((left, right) => right.score - left.score)[0];
       if (!leadGroup) return weakestLegal;
@@ -268,7 +261,11 @@
     const trumpCards = legal.filter(card => card.suit === trump);
     if (trumpCards.length) {
       const trumpWinner = chooseCheapestWinner(trumpCards, currentWinner, leadSuit, trump, low);
-      const needToFight = isDeclarerSide || lastToAct || trick.some(play => TEAM[play.seat] === botTeam);
+      const won = context.tricksWon;
+      const target = context.contract?.level + 5;
+      const teamTricks = won ? won[seat] + won[PARTNER[seat]] : 0;
+      const mustWin = isDeclarerSide ? teamTricks + hand.length === target : teamTricks + hand.length === 13 - target;
+      const needToFight = mustWin || isDeclarerSide || lastToAct || trick.some(play => TEAM[play.seat] === botTeam);
       if (trumpWinner && needToFight) return trumpWinner;
     }
     const discardPool = nonTrump.length ? nonTrump : legal;
@@ -303,6 +300,7 @@
       bidTurn: NEXT[dealer],
       trickPlays: [],
       playedCards: [],
+      voids: {},
       collecting: false,
       collectingSeat: null,
       turn: NEXT[dealer],
@@ -515,6 +513,10 @@
       ...state,
       hands: { ...state.hands, [seat]: state.hands[seat].filter(nextCard => nextCard.id !== cardId) },
       trickPlays,
+      voids: trickPlays[0].card.suit === card.suit ? state.voids : {
+        ...state.voids,
+        [seat]: { ...state.voids?.[seat], [trickPlays[0].card.suit]: true },
+      },
       turn: NEXT[seat],
       turnStart: now,
       pendingTimer: null,
@@ -556,10 +558,11 @@
   function completeBotKitty(state, now) {
     const seat = state.contract.declarer;
     const combined = addKittyToDeclarer(state).hands[seat];
+    const low = state.contract.mode === 'low';
     const sorted = [...combined].sort((left, right) => {
       const leftTrump = left.suit === state.trump ? 1 : 0;
       const rightTrump = right.suit === state.trump ? 1 : 0;
-      return leftTrump - rightTrump || RANK_VALUE[left.rank] - RANK_VALUE[right.rank];
+      return leftTrump - rightTrump || (low ? cardValue(right, true) - cardValue(left, true) : cardValue(left) - cardValue(right));
     });
     const discarded = new Set(sorted.slice(0, 4).map(card => card.id));
     return {
@@ -623,6 +626,7 @@
     if (timer.type === 'bot_play') {
       const seat = state.turn;
       const card = botPlay(seat, state.hands[seat], state.trickPlays, state.trump, state.contract?.mode === 'low', {
+        voids: state.voids,
         playedCards: state.playedCards,
         contract: state.contract,
         tricksWon: state.tricksWon,
