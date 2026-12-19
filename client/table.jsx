@@ -78,6 +78,24 @@ function CardBack({ pattern = 'diamonds' }) {
   return <div className={`card-back ${pattern}`} />;
 }
 
+function HandResult({ state }) {
+  const { phase, mySeat, contract, teamA_tricks, teamB_tricks, matchHands, startMatch, isRemoteClient, multiplayer } = state;
+  const final = phase === 'matchEnd';
+  const declaring = contract.team === TEAM[mySeat];
+  const tricks = contract.team === 'A' ? teamA_tricks : teamB_tricks;
+  const needed = contract.level + 5;
+  const won = declaring === (tricks >= needed);
+  return (
+    <section className="hand-result" role="status">
+      <h2>{won ? 'You won' : 'They won'} the {final ? 'match' : 'hand'}</h2>
+      <p>{declaring ? 'Your team' : 'Their team'} took {tricks} tricks · {needed} needed</p>
+      {!final ? <small>Dealing next hand…</small> : !isRemoteClient || multiplayer.isHost ? (
+        <button className="btn btn-primary" onClick={() => startMatch(matchHands)}>Play again</button>
+      ) : <small>Waiting for the host to start a rematch</small>}
+    </section>
+  );
+}
+
 function TopBar({ state, tools }) {
   const menu = React.useRef(null);
   const { round, matchHands, handsWon, teamScore, multiplayer, isRemoteClient,
@@ -296,9 +314,9 @@ function DealingAnimation({ dealerPosition, pattern }) {
 function GameTable({ state, tweaks, tools }) {
   const {
     multiplayer, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, contract, bids,
-    bidTurn, trickPlays, collecting, collectingSeat, turn, matchHands, toast, dealer,
+    bidTurn, trickPlays, collecting, collectingSeat, turn, toast, dealer,
     currentHigh, hand, isMyTurn, legalIds, showHands, activeSeat, firstBidderPreview, seatName, viewSeats, viewPos,
-    startMatch, onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
+    onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   } = state;
 
   return (
@@ -407,18 +425,17 @@ function GameTable({ state, tweaks, tools }) {
           />
         )}
 
-        {phase !== 'bidding' && (
+        {phase === 'roundEnd' || phase === 'matchEnd' ? <HandResult state={state} /> : phase !== 'bidding' && (
           <ActionBar
             phase={phase}
             turn={turn}
             dealer={dealer}
             mySeat={mySeat}
             isMyTurn={isMyTurn}
-            collecting={collecting}
+            collectingSeat={collectingSeat}
             contract={contract}
             firstBidderPreview={firstBidderPreview}
             seatName={seatName}
-            onNewMatch={!isRemoteClient || multiplayer.isHost ? () => startMatch(matchHands) : null}
           />
         )}
 

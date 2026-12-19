@@ -4,7 +4,7 @@ const { useState } = React;
 const { bidGreaterThan } = window.TrumpsGameEngine;
 const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
-function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collecting, contract, firstBidderPreview, seatName, onNewMatch }) {
+function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, contract, firstBidderPreview, seatName }) {
   let text;
   if (phase === 'dealing') {
     text = dealer === mySeat ? 'You deal' : seatName(dealer) + ' deals';
@@ -19,14 +19,10 @@ function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collecting, contract
     } else {
       text = `${seatName(contract?.declarer)} is taking the kitty…`;
     }
-  } else if (collecting) {
-    text = 'Collecting trick…';
+  } else if (collectingSeat) {
+    text = collectingSeat === mySeat ? 'You won the trick' : seatName(collectingSeat) + ' won the trick';
   } else if (isMyTurn) {
     text = 'Your turn — play a card';
-  } else if (phase === 'roundEnd') {
-    text = 'Round complete';
-  } else if (phase === 'matchEnd') {
-    text = 'Match complete';
   } else {
     text = `Waiting for ${seatName(turn)}…`;
   }
@@ -34,7 +30,6 @@ function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collecting, contract
     <div className="action-bar" role="status">
       <span className="status-pip" />
       <span style={{ marginRight: 8 }}>{text}</span>
-      {phase === 'matchEnd' && onNewMatch && <button className="btn btn-primary" type="button" onClick={onNewMatch}>New match</button>}
     </div>
   );
 }

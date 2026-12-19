@@ -187,6 +187,25 @@ async function main() {
     await localApp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 11 && document.querySelector('.trick-card.south')");
 
+    await waitFor(localApp, "document.querySelector('.trick-card.winner') && document.querySelector('.action-bar').textContent.includes('won the trick') && !document.querySelector('.toast')");
+    // Let bots finish in memory so this test can also exercise the rematch.
+    await evalValue(localApp, `(() => {
+      const engine = window.TrumpsGameEngine;
+      const step = engine.applyScheduled;
+      engine.applyScheduled = state => {
+        engine.applyScheduled = step;
+        state = engine.setHumanSeats(state, []);
+        for (let i = 0; i < 3000 && state.phase !== 'matchEnd'; i++) {
+          state = step(state, { now: state.pendingTimer.dueAt }).state;
+        }
+        window.expectedResult = state.handsWon.A > state.handsWon.B ? 'You won the match' : 'They won the match';
+        return { state };
+      };
+    })()`);
+    await waitFor(localApp, "document.querySelector('.hand-result h2')?.textContent === window.expectedResult && !!window.expectedResult");
+    await click(localApp, '.hand-result button');
+    await waitFor(localApp, "document.querySelector('.dealing-animation') && document.querySelector('.table-progress').textContent.includes('Us 0 – 0 Them')");
+
     const transferOwner = await openPage(debugPort, 'about:blank');
     const transferGuest = await openPage(debugPort, 'about:blank');
     await initClient(transferOwner, serverPort);

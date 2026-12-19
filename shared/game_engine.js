@@ -494,9 +494,7 @@
       nextDealerByTeam,
       nextRoundDealer: dealer,
       phase: matchWinner ? 'matchEnd' : 'roundEnd',
-      toast: matchWinner
-        ? `${matchWinner === 'A' ? 'Us' : 'Them'} win the best of ${state.matchHands}`
-        : `${declarerTricks >= needed ? 'Contract made' : 'Set'} - Us ${teamATricks} - ${teamBTricks} Them`,
+      toast: null,
       pendingTimer: matchWinner ? null : schedule('advance_round', DELAYS.advanceRound, now, { roundDealer: dealer }),
     };
   }
@@ -525,7 +523,7 @@
       const winner = trickWinner(trickPlays, state.trump, state.contract?.mode === 'low');
       next = {
         ...next,
-        toast: `${state.seatNames[winner] || winner} wins the trick`,
+        toast: null,
         collectingSeat: winner,
         pendingTimer: schedule('collect_start', DELAYS.collectStart, now, { winner }),
       };
