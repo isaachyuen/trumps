@@ -474,10 +474,19 @@ body { background: var(--bg); color: var(--ink); }
 .dealing-animation.from-south { top:62%; }
 
 .stage[data-phase="dealing"] .player-hand { pointer-events:none; }
-.stage[data-phase="bidding"] .hand-card .card-face { animation:show-face .22s ease-out backwards; }
+.stage[data-phase="bidding"] .hand-card .card-back {
+  position:absolute; inset:0;
+  animation:turn-back .13s ease-in var(--flip-delay) both;
+}
+.stage[data-phase="bidding"] .hand-card .card-face {
+  animation:show-face .16s ease-out calc(var(--flip-delay) + .13s) backwards;
+}
+@keyframes turn-back {
+  to { transform:perspective(350px) rotateY(-90deg); visibility:hidden; }
+}
 @keyframes show-face {
-  from { transform:perspective(350px) rotateY(85deg); }
-  to { transform:perspective(350px) rotateY(0); }
+  from { transform:perspective(350px) rotateY(90deg); visibility:hidden; }
+  to { transform:perspective(350px) rotateY(0); visibility:visible; }
 }
 
 /* ---------- TRICK AREA ---------- */

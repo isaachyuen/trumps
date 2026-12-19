@@ -154,7 +154,9 @@ async function main() {
     assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-face').length"), 0);
     assert.strictEqual(await evalValue(localApp, "document.querySelector('.hand-card').getAnimations().length"), 0);
     await waitFor(localApp, "document.querySelector('.bidding-panel')");
-    assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-face').length"), 12);
+    await waitFor(localApp, `document.querySelectorAll('.hand-card .card-face').length === 12 &&
+      [...document.querySelectorAll('.hand-card .card-face')].every(face => getComputedStyle(face).visibility === 'visible') &&
+      [...document.querySelectorAll('.hand-card .card-back')].every(back => getComputedStyle(back).visibility === 'hidden')`);
     await click(localApp, '.open-menu');
     await waitFor(localApp, "document.querySelector('.table-menu[open]').textContent.includes('Best of 5')");
     await click(localApp, '.table-menu > form button');

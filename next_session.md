@@ -1,5 +1,15 @@
 # Trumps Next Session Handoff
 
+## Start here
+
+Isaac plays with friends and prioritizes gameplay, aesthetics and honest pushback. Use Ponytail. Keep work orders separate, test each and push and merge each authorized major change before moving on. Refresh this handoff before running low on context.
+
+PRs #7–13 reorganized files, fixed bids, redesigned the home screen and table, added rules, sound, touch preview and a natural card fan. PR #14 improved Low discards, bidding, partner play and suit tracking. Revised bots won 2,620 of 4,000 paired simulated hands against eda35a1. PRs #15–16 added host-controlled bot cover, pause when empty, saved seats and one-use cross-device recovery.
+
+PRs #17–22 simplified the header and bidding, dealt directly into the hands, localized trick and match results, improved touch previews and closed the auction after four passes. The following change completes the card turnover with a short stagger.
+
+Latest checks passed with npm run check and npm test. The browser suite uses localhost and 127.0.0.1 as separate storage origins for transfer tests. It checks old credentials, replay, keyboard card play and mobile layouts. Real cross-device use still needs a shared reachable server. Keep actual recovery codes private.
+
 ## Run
 
 ```powershell
@@ -31,7 +41,7 @@ The frontend loads React and Babel from CDNs, so internet access is required unl
 
 ## User Flow
 
-- Landing screen supports Play Local, Host Game, and Join by room code.
+- Landing screen supports Play Solo, Host Game and Join Game.
 - Host Game creates a lobby. The host and guests choose seats before the match starts.
 - The host cannot start until the host has a seat and no players remain unseated.
 - Empty seats become server-controlled bots.
@@ -57,7 +67,7 @@ The Node server owns the canonical online match.
 - Rejoin from the same browser and site using the home shortcut or room code. A returning player takes over the current hand, including any bot moves.
 - When the final connected player leaves, the room is deleted after `TRUMPS_ABANDONED_ROOM_TTL_MS` (30 minutes by default). A reconnect during that grace period cancels cleanup.
 
-The host role is now limited to lobby ownership and starting a match. It does not grant authority over gameplay.
+The host manages the lobby, starts matches and can assign a bot to a disconnected seat. The server enforces game rules.
 
 ## Game Flow
 
@@ -67,7 +77,7 @@ dealing -> bidding -> chooseTrump -> reveal -> kitty -> play -> roundEnd/matchEn
 
 Key rules:
 
-- Bidding is one round.
+- Bidding is one round starting at 3 Low. Four passes trigger a redeal for the same hand.
 - Bids contain a level and High/Low mode. Trump is chosen after the auction.
 - Same-level Low beats High.
 - The contract target is `level + 5` tricks.
@@ -82,7 +92,7 @@ Key rules:
 
 - Implemented by `DealingAnimation` in `client/table.jsx`.
 - Cards originate from the dealer side and advance clockwise by visible table position.
-- The dealer is included in the dealing cycle.
+- Four clockwise circuits each send three cards per seat directly to their final slots. The hand turns over in place at bidding with a 16 ms stagger. Reduced motion skips both effects.
 - Current local and server deal duration is 2800 ms.
 
 Visual QA is still useful when changing animation timing or table perspective.
@@ -125,15 +135,10 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 - There is no production persistence, account system, rate limiting, or deployment configuration.
 - Automated tests cover architecture and smoke behavior, but not every scoring, kitty, and reconnect edge case.
 
-## Next Priorities
+## Next session
 
-1. Add focused engine tests for full bidding order, kitty entitlement, following suit, scoring, dealer rotation, duplicate actions, and stale revisions.
-2. Expire disconnected player reservations and reconnect tokens after a configurable grace period.
-3. Add host-independent rematch controls.
-4. Add persistent room or match storage only if restart recovery is required.
-
-## Git State
-
-PR #6 merged the UI consolidation into main.
-
-Check `git status -sb` and the pull request state before starting or publishing additional work.
+- Start from refreshed origin/main. Local main may lag. Check git status before editing.
+- The Table menu holds detailed scores, rules, audio, recovery and exit. Keep the playing surface focused on the next action. The host or solo player can play again at match end.
+- Chromium checks covered desktop, portrait and landscape emulation, adjacent touch previews, keyboard play, a trick winner, a fast-forwarded match and rematch. Actual phone refresh rate, Safari and four friends playing together remain unverified.
+- Before further animation tuning, try a real phone on the same LAN. Check the fan when rotating mid-deal and the transition when reconnecting during a deal. Flights currently measure their target once when mounted.
+- If players miss a trick, consider an optional last-trick view inside Table. Avoid another permanent panel.
