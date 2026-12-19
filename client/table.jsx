@@ -78,8 +78,8 @@ function CardBack({ pattern = 'diamonds' }) {
   return <div className={`card-back ${pattern}`} />;
 }
 
-function TopBar({ round, phase, matchHands, handsWon, multiplayer, playMode, mySeat }) {
-  const phaseLabel = phase === 'dealing' ? 'Dealing' : phase === 'bidding' ? 'Bidding' : phase === 'chooseTrump' ? 'Trump' : phase === 'reveal' ? 'Contract' : phase === 'play' ? 'In play' : phase === 'matchEnd' ? 'Match end' : 'Round end';
+function TopBar({ tools, round, phase, matchHands, handsWon, multiplayer, playMode, mySeat }) {
+  const phaseLabel = phase === 'dealing' ? 'Dealing' : phase === 'bidding' ? 'Bidding' : phase === 'chooseTrump' ? 'Trump' : phase === 'reveal' ? 'Contract' : phase === 'kitty' ? 'Discard' : phase === 'play' ? 'In play' : phase === 'matchEnd' ? 'Match end' : 'Round end';
   const myTeam = TEAM[mySeat || 'S'];
   const oppTeam = opponentTeam(myTeam);
   return (
@@ -98,6 +98,7 @@ function TopBar({ round, phase, matchHands, handsWon, multiplayer, playMode, myS
         <span>Hand {round} • {phaseLabel}</span>
         <span>Best of {matchHands}: {handsWon[myTeam]}-{handsWon[oppTeam]}</span>
       </div>
+      {tools}
     </div>
   );
 }
@@ -221,7 +222,7 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
 
         return (
           <button type="button"
-            aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit]}
+            aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit] + (isFromKitty ? ', from kitty' : '')}
             aria-pressed={kittyMode ? isDiscarding : undefined}
             disabled={!kittyMode && !playable}
             key={card.id}
@@ -261,6 +262,7 @@ function KittyStack({ cards, faceUp, pattern, label }) {
           <div
             key={c.id}
             className="kitty-stack-card"
+            aria-hidden={!faceUp}
             style={{
               transform: `translateX(${(i - 1.5) * 8}px) rotate(${(i - 1.5) * 2}deg)`,
               zIndex: i,
@@ -338,7 +340,7 @@ function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
   );
 }
 
-function GameTable({ state, tweaks }) {
+function GameTable({ state, tweaks, tools }) {
   const {
     multiplayer, playMode, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, trump, contract, bids,
     bidTurn, trickPlays, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands,
@@ -349,7 +351,7 @@ function GameTable({ state, tweaks }) {
 
   return (
     <div className="app">
-      <TopBar round={round} phase={phase} matchHands={matchHands} handsWon={handsWon} multiplayer={multiplayer} playMode={playMode} mySeat={mySeat} />
+      <TopBar tools={tools} round={round} phase={phase} matchHands={matchHands} handsWon={handsWon} multiplayer={multiplayer} playMode={playMode} mySeat={mySeat} />
       <div className="stage">
         <div className="felt"><div className="felt-disc" /></div>
 
@@ -387,7 +389,11 @@ function GameTable({ state, tweaks }) {
 
         {phase === 'dealing' && <DealingAnimation dealer={dealer} pattern={tweaks.cardBack} perspectiveSeat={mySeat} />}
 
-        <div className="trick-zone">
+        <div className="sr-only" role="status">
+          {phase === 'play' && trickPlays.map(({seat, card}) => seatName(seat) + ' played ' + card.rank + ' of ' + SUIT_NAMES[card.suit]).join('. ')}
+          {toast}
+        </div>
+        <div className="trick-zone" aria-hidden="true">
           {trickPlays.map(p => (
             <div
               key={p.card.id}

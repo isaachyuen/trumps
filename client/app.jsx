@@ -9,6 +9,67 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "cardBack": "diamonds"
 }/*EDITMODE-END*/;
 
+function playCue(audio, frequency) {
+  const tone = audio.createOscillator();
+  const volume = audio.createGain();
+  const now = audio.currentTime;
+  tone.frequency.value = frequency;
+  volume.gain.setValueAtTime(0, now);
+  volume.gain.linearRampToValueAtTime(.045, now + .008);
+  volume.gain.exponentialRampToValueAtTime(.0001, now + .18);
+  tone.connect(volume).connect(audio.destination);
+  tone.start(now);
+  tone.stop(now + .2);
+}
+
+function useTableTools(game) {
+  const guide = React.useRef(null);
+  const [audio, setAudio] = useState(null);
+  const yourTurn = game.activeSeat === game.mySeat;
+  const played = game.trickPlays.length;
+  useEffect(() => {
+    if (!audio || !game.hands) return;
+    if (yourTurn) playCue(audio, 660);
+    else if (played) playCue(audio, 260);
+  }, [audio, yourTurn, played, game.round]);
+
+  function toggleSound() {
+    if (audio) {
+      audio.close();
+      setAudio(null);
+    } else {
+      const context = new AudioContext();
+      context.resume();
+      playCue(context, 440);
+      setAudio(context);
+    }
+  }
+
+  return (
+    <div className="table-tools">
+      <button type="button" aria-haspopup="dialog" onClick={() => guide.current.showModal()}>How to play</button>
+      {window.AudioContext && <button type="button" aria-pressed={!!audio} aria-label="Sound" onClick={toggleSound}>
+        Sound {audio ? 'on' : 'off'}
+      </button>}
+      <dialog ref={guide} aria-labelledby="rules-title">
+        <form method="dialog"><button aria-label="Close rules">Close</button></form>
+        <h2 id="rules-title">How to play</h2>
+        <p>Play with the person opposite you. Together you compete for 12 tricks per hand. A trick is one card from each player.</p>
+        <h3>1. Bid once or pass</h3>
+        <p>Start at 3 Low or higher. Your team needs five tricks plus your bid. For example, bid 4 to win at least 9 tricks. Low beats High at the same level.</p>
+        <h3>2. Choose trump</h3>
+        <p>The winning bidder picks the trump suit, takes the four extra cards (the kitty), then discards four. If the first bidder wins, they can see the kitty before choosing trump.</p>
+        <h3>3. Follow suit</h3>
+        <p>The bidder leads. Play the same suit if you can. Otherwise play any card. Trump beats other suits. Without trump, the led suit wins.</p>
+        <p>High favors higher cards, Low favors lower cards. Aces are strongest in both. The winner leads next.</p>
+        <h3>4. Win the hand</h3>
+        <p>Reach your target to win the hand. If the target becomes impossible, defenders win. In a best of three, the first team to win two hands wins.</p>
+        <p>Click a playable card or use Tab and Enter. On touch screens, tap to preview and tap again to play. When discarding, tap once to select or deselect.</p>
+      </dialog>
+    </div>
+  );
+}
+
 function App() {
   const [tweaks, setTweaks] = useTweaks(TWEAK_DEFAULTS);
   const game = useGameState();
@@ -28,10 +89,11 @@ function App() {
 }
 
 function GameScreen({ game, tweaks }) {
+  const tools = useTableTools(game);
   if (!game.playMode || (game.multiplayer.error && !game.multiplayer.room && game.playMode === "host")) {
     return (
       <div className="app start-app">
-        <StartScreen
+        <StartScreen tools={tools}
           onStartLocal={game.startLocalGame}
           onHostGame={game.startHostedGame}
           onJoinGame={game.joinHostedGame}
@@ -44,7 +106,7 @@ function GameScreen({ game, tweaks }) {
   if (game.playMode === 'host' && (!game.hands || !game.multiplayer.seat)) {
     return (
       <div className="app start-app">
-        <LobbyScreen
+        <LobbyScreen tools={tools}
           room={game.multiplayer.room}
           seat={game.multiplayer.seat}
           isHost={game.multiplayerRole === 'host'}
@@ -56,7 +118,7 @@ function GameScreen({ game, tweaks }) {
     );
   }
 
-  return <GameTable state={game} tweaks={tweaks} />;
+  return <GameTable tools={tools} state={game} tweaks={tweaks} />;
 }
 
 function cleanPlayerName(name) {
@@ -102,10 +164,10 @@ function AceFan() {
   );
 }
 
-function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
+function StartScreen({ tools, onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
   const [name, setName] = useState(() => window.localStorage.getItem('trumps_player_name') || randomPlayerName());
   const [roomCode, setRoomCode] = useState('');
-  const canJoin = roomCode.trim().length > 0;
+  const canJoin = roomCode.trim().length === 5;
 
   const useRandomName = () => {
     const nextName = randomPlayerName();
@@ -163,7 +225,7 @@ function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError })
                 value={roomCode}
                 onChange={e => setRoomCode(e.target.value.toUpperCase())}
                 onKeyDown={e => { if (e.key === 'Enter') submitJoin(); }}
-                placeholder="Room code"
+                placeholder="5-character code" maxLength={5}
                 aria-label="Room code"
               />
               <button className="start-join-btn" type="button" onClick={submitJoin} disabled={!canJoin}>
@@ -171,7 +233,8 @@ function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError })
               </button>
             </div>
           </div>
-          {multiplayerError && <div className="start-error">{multiplayerError}</div>}
+          {tools}
+          {multiplayerError && <div role="alert" className="start-error">{multiplayerError}</div>}
         </div>
         <AceFan />
       </section>
@@ -179,7 +242,7 @@ function StartScreen({ onStartLocal, onHostGame, onJoinGame, multiplayerError })
   );
 }
 
-function LobbyScreen({ room, seat, isHost, error, onChooseSeat, onStart }) {
+function LobbyScreen({ tools, room, seat, isHost, error, onChooseSeat, onStart }) {
   const roomCode = room?.code || '...';
   const needsSeat = !seat;
   const hasWaitingPlayers = Boolean(room?.waiting?.length);
@@ -200,7 +263,7 @@ function LobbyScreen({ room, seat, isHost, error, onChooseSeat, onStart }) {
             return (
               <button key={key} type="button" disabled={!room || !!player}
                 className={'lobby-seat position-' + key + (seat === key ? ' mine' : '')}
-                aria-label={player ? player.name + ' seated ' + label : 'Choose seat ' + key}
+                aria-label={player ? player.name + ' seated ' + label : 'Choose seat ' + label}
                 onClick={() => onChooseSeat(key)}>
                 <small>{label}{room?.hostSeat === key && ' / Host'}</small>
                 <strong>{seat === key ? 'You' : player?.name || '+ Sit here'}</strong>
@@ -211,6 +274,7 @@ function LobbyScreen({ room, seat, isHost, error, onChooseSeat, onStart }) {
         {isHost && <button className="lobby-start" type="button" onClick={onStart}
           disabled={!room || !seat || hasWaitingPlayers}>Start Match</button>}
         {error && <div role="alert" className="start-error">{error}</div>}
+        {tools}
         <a href="/">Leave room</a>
       </section>
     </main>

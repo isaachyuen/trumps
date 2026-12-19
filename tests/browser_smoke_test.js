@@ -96,10 +96,16 @@ async function main() {
     await waitFor(app, "document.documentElement.dataset.theme === 'dark'");
     await click(app, '.twk-x');
     await waitFor(app, "!document.querySelector('.twk-panel')");
+    await clickButtonByText(app, 'How to play');
+    await waitFor(app, "document.querySelector('dialog[open] #rules-title')");
+    await click(app, 'button[aria-label="Close rules"]');
+    await clickButtonByText(app, 'Sound off');
+    await waitFor(app, "document.querySelector('button[aria-label=Sound]').getAttribute('aria-pressed') === 'true'");
+    await clickButtonByText(app, 'Sound on');
     await fill(app, '#start-player-name', 'UI Smoke Host');
     await clickButtonByText(app, 'Host Game');
     await waitFor(app, `document.querySelector('.lobby-code b')?.textContent?.length === 5`);
-    await click(app, 'button[aria-label="Choose seat S"]');
+    await click(app, 'button[aria-label="Choose seat South"]');
     await waitFor(app, `document.querySelector('.lobby-start') && !document.querySelector('.lobby-start').disabled`);
     await click(app, '.lobby-start');
     await waitFor(app, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
@@ -109,6 +115,14 @@ async function main() {
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     assert.ok(await evalValue(localApp, "document.querySelector('.start-screen').scrollWidth <= innerWidth"), 'home fits on mobile');
     await fill(localApp, '#start-player-name', 'Local Smoke Player');
+    // Seed the local deal so South opens and can exercise every declarer control.
+    await evalValue(localApp, `(() => {
+      const engine = window.TrumpsGameEngine;
+      const create = engine.createMatch;
+      let seed = 15;
+      engine.createMatch = options => create({ ...options,
+        rng: () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296 });
+    })()`);
     await clickButtonByText(localApp, 'Play Solo');
     await waitFor(localApp, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
     await waitFor(localApp, `
@@ -120,7 +134,21 @@ async function main() {
       [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
       document.querySelector('.hud').getBoundingClientRect().right < document.querySelector('.score-card').getBoundingClientRect().left`);
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
-    assert.ok(await evalValue(localApp, "document.querySelector('.bid-level').disabled && document.querySelector('.bid-submit').textContent !== 'Bid 1 High'"));
+    assert.ok(await evalValue(localApp, "document.querySelector('.bid-level').disabled && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
+
+    await click(localApp, '.bid-level:last-child');
+    await click(localApp, '.bid-submit');
+    await waitFor(localApp, "document.querySelector('.trump-picker')");
+    await click(localApp, '.tp-suits button');
+    await waitFor(localApp, "document.querySelector('.kp-confirm')");
+    await evalValue(localApp, "[...document.querySelectorAll('.hand-card')].slice(0,4).forEach(card => card.click())");
+    await waitFor(localApp, "document.querySelectorAll('.hand-card[aria-pressed=true]').length === 4");
+    await click(localApp, '.kp-confirm');
+    await waitFor(localApp, "document.querySelector('.hand-card.playable')");
+    await evalValue(localApp, "document.querySelector('.hand-card.playable').focus()");
+    await localApp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
+    await localApp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
+    await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 11 && document.querySelector('.trick-card.south')");
 
     const transferOwner = await openPage(debugPort, 'about:blank');
     const transferGuest = await openPage(debugPort, 'about:blank');
@@ -178,10 +206,10 @@ async function main() {
     `);
     const uiTransferSeatEnabled = await evalValue(
       transferGuestApp,
-      `!document.querySelector('button[aria-label="Choose seat W"]').disabled`,
+      `!document.querySelector('button[aria-label="Choose seat West"]').disabled`,
     );
     assert.strictEqual(uiTransferSeatEnabled, true, 'promoted-host guest seat button should be enabled');
-    await click(transferGuestApp, 'button[aria-label="Choose seat W"]');
+    await click(transferGuestApp, 'button[aria-label="Choose seat West"]');
     await waitFor(uiTransferOwner, `
       window.smoke.latest('room_state')?.room?.seats?.W?.name === 'UI Transfer Guest'
     `);

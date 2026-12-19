@@ -268,7 +268,8 @@ function useGameState() {
   const showHands = Boolean(hands) && phase !== 'dealing';
   const activeSeat =
     phase === 'bidding' ? bidTurn :
-    phase === 'play' && !collecting ? turn :
+    phase === 'chooseTrump' || phase === 'kitty' ? contract?.declarer :
+    phase === 'play' && !collecting && trickPlays.length < 4 ? turn :
     null;
   const firstBidder = NEXT[dealer];
   const firstBidderPreview = phase === 'chooseTrump' && contract?.declarer === firstBidder;

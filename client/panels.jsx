@@ -136,7 +136,7 @@ function KittyPanel({ kitty, picked, onConfirm }) {
   return (
     <div className="kitty-panel">
       <div className="kp-header">
-        <div className="kp-title">
+        <div className="kp-title" role="status">
           <span className="kp-dot" />
           You took the kitty
         </div>
@@ -152,7 +152,7 @@ function KittyPanel({ kitty, picked, onConfirm }) {
         </div>
         <div className="kp-counter">
           <span className="kp-counter-label">Selected</span>
-          <span className="kp-counter-val">
+          <span className="kp-counter-val" aria-live="polite">
             <b>{picked}</b><span>/4</span>
           </span>
         </div>
@@ -173,14 +173,14 @@ function TrumpPicker({ mode, level, onChoose }) {
   return (
     <div className="trump-picker">
       <div className="tp-header">
-        <div className="tp-title">Choose trump</div>
+        <div className="tp-title" role="status">Choose trump</div>
         <div className="tp-sub">{level}{mode === 'low' ? ' Low' : ' High'} won the auction</div>
       </div>
       <div className="tp-suits">
         {handSuitOrder.map(s => {
           const isRed = s === '♥' || s === '♦';
           return (
-            <button key={s} type="button" className={isRed ? 'red' : ''} onClick={() => onChoose(s)}>
+            <button key={s} type="button" aria-label={SUIT_NAMES[s]} className={isRed ? 'red' : ''} onClick={() => onChoose(s)}>
               <span>{s}</span>
               <b>{SUIT_NAMES[s]}</b>
             </button>
@@ -207,7 +207,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
   return (
     <div className={`bidding-panel ${myTurn ? '' : 'waiting'}`}>
       <div className="bp-header">
-        <div className="bp-title">
+        <div className="bp-title" role="status">
           <span className="bp-dot" />
           {myTurn ? "Your turn to bid" : bidder + " is bidding"}
         </div>
@@ -234,6 +234,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
                 key={level}
                 type="button"
                 className={`bid-level ${selectedLevel === level ? 'active' : ''} ${!allowed ? 'blocked' : ''}`}
+                aria-pressed={selectedLevel === level}
                 disabled={!myTurn || !allowed}
                 onClick={() => choose(legal.find(b => b.level === level && b.mode === selectedMode) || legal.find(b => b.level === level))}
               >
@@ -251,6 +252,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
                 key={mode}
                 type="button"
                 className={selectedMode === mode ? 'active' : ''}
+                aria-pressed={selectedMode === mode}
                 disabled={!myTurn || !allowed}
                 onClick={() => choose(legal.find(b => b.mode === mode && b.level === selectedLevel) || legal.find(b => b.mode === mode))}
               >
