@@ -165,8 +165,9 @@ function OppHand({ pos, count, pattern }) {
   );
 }
 
-function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
+function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
   const [preview, setPreview] = useState(null);
+  const dealing = phase === 'dealing';
   const previewCard = isMyTurn && hand.find(card => card.id === preview);
   const total = hand.length;
   const spread = Math.max(0, total - 1) * 42;
@@ -217,12 +218,14 @@ function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyM
               zIndex: i,
               '--fan-x': `calc((${width} - var(--card-w)) * ${fraction})`,
               '--fan-y': `calc(${lift}px * var(--fan-depth, 1))`,
+              '--flip-delay': i * 16 + 'ms',
               '--fan-angle': `${angle}deg`,
               '--discard-lift': isDiscarding || previewCard === card ? '-28px' : '0px',
             }}
             onClick={handleClick}
           >
-            {dealing ? <CardBack pattern={pattern} /> : <CardFace rank={card.rank} suit={card.suit} />}
+            {(dealing || phase === 'bidding') && <CardBack pattern={pattern} />}
+            {!dealing && <CardFace rank={card.rank} suit={card.suit} />}
             {isFromKitty && <div className="kitty-fresh-badge">New</div>}
             {isDiscarding && <div className="kitty-discard-mark">✕</div>}
           </button>
@@ -366,7 +369,7 @@ function GameTable({ state, tweaks, tools }) {
         {showHands && (
           <div className="player-hand-zone">
             <PlayerHand
-              dealing={phase === 'dealing'} pattern={tweaks.cardBack} hand={hand}
+              phase={phase} pattern={tweaks.cardBack} hand={hand}
               legalIds={legalIds}
               isMyTurn={isMyTurn}
               onPlay={onPlayMine}
