@@ -4,96 +4,6 @@ const { useState } = React;
 const { bidGreaterThan } = window.TrumpsGameEngine;
 const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
-function Hud({ trump, round, turn, contract, phase, seatName }) {
-  const isRed = trump === '♥' || trump === '♦';
-  return (
-    <div className="hud">
-      <div className="hud-row">
-        <span className="hud-label">Phase</span>
-        <span className="hud-val">{phase === 'dealing' ? 'Dealing' : phase === 'bidding' ? 'Bidding' : phase === 'chooseTrump' ? 'Choose trump' : phase === 'reveal' ? 'Reveal' : phase === 'matchEnd' ? 'Match end' : phase === 'roundEnd' ? 'Hand end' : 'In play'}</span>
-      </div>
-      <div className="hud-row">
-        <span className="hud-label">Trump</span>
-        <span className="hud-val">
-          {trump ? <><span className={`trump-mini ${isRed?'red':''}`}>{trump}</span>{SUIT_NAMES[trump]}</> : '—'}
-        </span>
-      </div>
-      <div className="hud-row">
-        <span className="hud-label">Contract</span>
-        <span className="hud-val">
-          {contract ? (
-            <>
-              {contract.level}{contract.suit && <span className={`contract-mini-suit ${contract.suit === '♥' || contract.suit === '♦' ? 'red' : ''}`}>{contract.suit}</span>}{contract.mode === 'low' ? ' Low' : ' High'} by {seatName(contract.declarer)}
-            </>
-          ) : '—'}
-        </span>
-      </div>
-      <div className="hud-row">
-        <span className="hud-label">Hand</span>
-        <span className="hud-val">{round}</span>
-      </div>
-    </div>
-  );
-}
-
-function ScoreCard({ teamA_tricks, teamB_tricks, teamScore, handsWon, matchHands, onMatchHandsChange, dealer, contract, mySeat, seatName }) {
-  const need = contract ? contract.level + 5 : null;
-  const matchToWin = Math.ceil(matchHands / 2);
-  const myTeam = TEAM[mySeat];
-  const oppTeam = opponentTeam(myTeam);
-  const tricksByTeam = { A: teamA_tricks, B: teamB_tricks };
-  const rows = [
-    { kind: 'you', label: 'Us', team: myTeam, tricks: tricksByTeam[myTeam], score: teamScore[myTeam] },
-    { kind: 'opp', label: 'Them', team: oppTeam, tricks: tricksByTeam[oppTeam], score: teamScore[oppTeam] },
-  ];
-
-  return (
-    <div className="score-card">
-      <div className="match-row">
-        <div>
-          <div className="match-label">Match</div>
-          <div className="match-score">Hands {handsWon[myTeam]}-{handsWon[oppTeam]} <span>first to {matchToWin}</span></div>
-        </div>
-        {onMatchHandsChange && <div className="match-options" aria-label="Match length">
-          {[3, 5, 7].map(n => (
-            <button
-              key={n}
-              type="button"
-              className={matchHands === n ? 'active' : ''}
-              onClick={() => onMatchHandsChange(n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>}
-      </div>
-      <div className="dealer-row">
-        <span>Dealer</span>
-        <b>{seatName(dealer)}</b>
-      </div>
-      {rows.map(row => (
-        <div key={row.kind} className={`team-row ${row.kind === 'you' ? 'you-team' : 'opp-team'}`}>
-          <div className="team-name">
-            <span className="team-dot" />
-            {row.label} ({teamLabel(row.team, seatName)})
-            {contract && contract.team === row.team && <span className="declarer-badge">Declarer</span>}
-          </div>
-          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-            <div className="team-tricks">
-              {Array.from({length: 12}).map((_,i) => {
-                const filled = i < row.tricks;
-                const targetMark = need && contract.team === row.team && i === need - 1;
-                return <div key={i} className={`trick-pip ${row.kind} ${filled ? 'filled' : ''} ${targetMark ? 'target' : ''}`} />;
-              })}
-            </div>
-            <span className="team-score">{row.score}</span>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function ActionBar({ phase, turn, bidTurn, mySeat, isMyTurn, collecting, contract, firstBidderPreview, seatName, onNewMatch }) {
   let text;
   if (phase === 'dealing') {
@@ -445,6 +355,6 @@ function TweakRadio({ label, value, options, onChange }) {
   );
 }
 
-Object.assign(window, { useTweaks, Tweaks, SUIT_NAMES, Hud, ScoreCard, ActionBar, KittyPanel, TrumpPicker, BiddingPanel });
+Object.assign(window, { useTweaks, Tweaks, SUIT_NAMES, ActionBar, KittyPanel, TrumpPicker, BiddingPanel });
 
 }
