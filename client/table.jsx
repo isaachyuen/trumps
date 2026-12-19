@@ -147,7 +147,7 @@ function OppHand({ pos, count, pattern }) {
   );
 }
 
-function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
+function PlayerHand({ dealing, pattern, hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
   const [preview, setPreview] = useState(null);
   const total = hand.length;
   const spread = Math.max(0, total - 1) * 42;
@@ -184,7 +184,7 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
 
         return (
           <button type="button"
-            aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit] + (isFromKitty ? ', from kitty' : '')}
+            aria-label={dealing ? 'Face down' : card.rank + ' of ' + SUIT_NAMES[card.suit] + (isFromKitty ? ', from kitty' : '')}
             aria-pressed={kittyMode ? isDiscarding : undefined}
             disabled={!kittyMode && !playable}
             key={card.id}
@@ -205,7 +205,7 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
             }}
             onClick={handleClick}
           >
-            <CardFace rank={card.rank} suit={card.suit} />
+            {dealing ? <CardBack pattern={pattern} /> : <CardFace rank={card.rank} suit={card.suit} />}
             {isFromKitty && <div className="kitty-fresh-badge">New</div>}
             {isDiscarding && <div className="kitty-discard-mark">✕</div>}
           </button>
@@ -238,68 +238,59 @@ function KittyStack({ cards, faceUp, pattern, label }) {
   );
 }
 
-function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
-  const deckSource = {
-    south: { x: '0px', y: '34vh' },
-    west: { x: '-37vw', y: '0px' },
-    north: { x: '0px', y: '-34vh' },
-    east: { x: '37vw', y: '0px' },
-  };
-  const clockwisePositions = ['south', 'west', 'north', 'east'];
-  const seatsByPosition = seatsFromPerspective(perspectiveSeat);
-  const interval = (window.TrumpsGameEngine.DELAYS.deal - 600) / 47;
-  const dealerPosition = pos(dealer, perspectiveSeat);
-  const dealPositions = [];
-  let positionIndex = (clockwisePositions.indexOf(dealerPosition) + 1) % 4;
-  for (let i = 0; i < 48; i++) {
-    dealPositions.push(clockwisePositions[positionIndex]);
-    positionIndex = (positionIndex + 1) % clockwisePositions.length;
-  }
-  const previewHands = Object.fromEntries(clockwisePositions.map(position => [position, []]));
-  dealPositions.forEach((position, dealIndex) => {
-    previewHands[position].push(dealIndex);
-  });
-  const source = deckSource[dealerPosition];
-  return (
-    <div className="dealing-animation" aria-hidden="true">
-      <div className="deal-stack" style={{ '--sx': source.x, '--sy': source.y }}>
-        <CardBack pattern={pattern} />
-      </div>
-      {dealPositions.map((position, i) => (
-        <div
-          key={i}
-          className={`deal-card to-${position}`}
-          data-seat={seatsByPosition[position]}
-          style={{ '--sx': source.x, '--sy': source.y, animationDelay: `${i * interval}ms` }}
-        >
-          <CardBack pattern={pattern} />
-        </div>
-      ))}
-      {clockwisePositions.map(position => (
-        <div key={position} className={`deal-preview-hand ${position}`}>
-          {previewHands[position].map((dealIndex, cardIndex) => {
-            const center = (previewHands[position].length - 1) / 2;
-            const spread = cardIndex - center;
-            return (
-              <div
-                key={dealIndex}
-                className="deal-preview-card"
-                style={{
-                  '--deal-delay': `${dealIndex * interval + 280}ms`,
-                  '--deal-x': `${spread * 11}px`,
-                  '--deal-y': `${Math.abs(spread) * 0.7}px`,
-                  '--deal-rot': `${spread * 2.2}deg`,
-                  zIndex: cardIndex,
-                }}
-              >
-                <CardBack pattern={pattern} />
-              </div>
-            );
-          })}
-        </div>
-      ))}
-    </div>
-  );
+function DealingAnimation({ dealerPosition, pattern }) {
+  const deck = React.useRef(null);
+  React.useLayoutEffect(() => {
+    const source = deck.current;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    if (reduced.matches || !source.animate) return;
+    const stage = source.closest('.stage');
+    const origin = source.getBoundingClientRect();
+    const order = ['south', 'west', 'north', 'east'];
+    const duration = window.TrumpsGameEngine.DELAYS.deal;
+    const flights = [];
+
+    // Measure the actual slots once. Side hands have their own rotated, scaled axes.
+    const cards = order.flatMap((position, index) => {
+      const south = position === 'south';
+      const hand = stage.querySelector(south ? '.player-hand' : '.opp-hand.' + position);
+      const style = getComputedStyle(hand);
+      const scale = parseFloat(style.scale) || 1;
+      const axes = new DOMMatrix(style.transform === 'none' ? undefined : style.transform).scale(scale);
+      const inverse = axes.inverse();
+      const rotation = Math.atan2(axes.b, axes.a) * 180 / Math.PI;
+      const first = (index - order.indexOf(dealerPosition) + 3) % 4;
+      return Array.from(hand.children, (card, i) => {
+        const rect = card.getBoundingClientRect();
+        const dx = origin.left + origin.width / 2 - rect.left - rect.width / 2;
+        const dy = origin.top + origin.height / 2 - rect.top - rect.height / 2;
+        return { card, first, i, rotation, scale: origin.width / (card.offsetWidth * scale),
+          x: inverse.a * dx + inverse.c * dy, y: inverse.b * dx + inverse.d * dy };
+      });
+    });
+    for (const { card, first, i, rotation, scale, x, y } of cards) {
+      // Deal four circuits of three-card packets with a small stagger inside each packet.
+      const packet = Math.floor(i / 3) * 4 + first;
+      const delay = 60 + packet * (duration - 640) / 15 + (i % 3) * 18;
+      const twist = first % 2 ? 9 : -9;
+      flights.push(card.animate([
+        { translate: x + 'px ' + y + 'px', scale, rotate: -rotation + 'deg', opacity: 0 },
+        { opacity: 1, offset: .06 },
+        { translate: x * .35 + 'px ' + (y * .35 - 14) + 'px', scale: (scale + 1) / 2, rotate: (-rotation * .35 + twist) + 'deg', offset: .52 },
+        { translate: '0px 0px', scale: 1, rotate: '0deg', opacity: 1 }
+      ], { delay, duration: 260, easing: 'cubic-bezier(.22,.58,.34,1)', fill: 'backwards' }));
+    }
+    const finish = () => flights.forEach(flight => flight.cancel());
+    reduced.addEventListener('change', finish);
+    return () => {
+      reduced.removeEventListener('change', finish);
+      finish();
+    };
+  }, [dealerPosition]);
+
+  return <div ref={deck} aria-hidden="true" className={'dealing-animation from-' + dealerPosition}>
+    <CardBack pattern={pattern} />
+  </div>;
 }
 
 function GameTable({ state, tweaks, tools }) {
@@ -324,7 +315,7 @@ function GameTable({ state, tweaks, tools }) {
           </span>
         ))}
       </div>}
-      <div className="stage">
+      <div className="stage" data-phase={phase}>
         {showHands && (
           <>
             {viewSeats.west !== mySeat && <OppHand pos="west" count={hands[viewSeats.west].length} pattern={tweaks.cardBack} />}
@@ -338,7 +329,7 @@ function GameTable({ state, tweaks, tools }) {
             active={activeSeat === seat} dealer={dealer === seat} />
         ))}
 
-        {phase === 'dealing' && <DealingAnimation dealer={dealer} pattern={tweaks.cardBack} perspectiveSeat={mySeat} />}
+        {phase === 'dealing' && <DealingAnimation dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}
 
         <div className="sr-only" role="status">
           {phase === 'play' && trickPlays.map(({seat, card}) => seatName(seat) + ' played ' + card.rank + ' of ' + SUIT_NAMES[card.suit]).join('. ')}
@@ -358,7 +349,7 @@ function GameTable({ state, tweaks, tools }) {
         {showHands && (
           <div className="player-hand-zone">
             <PlayerHand
-              hand={hand}
+              dealing={phase === 'dealing'} pattern={tweaks.cardBack} hand={hand}
               legalIds={legalIds}
               isMyTurn={isMyTurn}
               onPlay={onPlayMine}
@@ -420,7 +411,7 @@ function GameTable({ state, tweaks, tools }) {
           <ActionBar
             phase={phase}
             turn={turn}
-            bidTurn={bidTurn}
+            dealer={dealer}
             mySeat={mySeat}
             isMyTurn={isMyTurn}
             collecting={collecting}
@@ -450,7 +441,7 @@ function GameTable({ state, tweaks, tools }) {
           </div>
         )}
 
-        {toast && <div className="toast">{toast}</div>}
+        {toast && phase !== 'dealing' && <div className="toast">{toast}</div>}
       </div>
 
     </div>

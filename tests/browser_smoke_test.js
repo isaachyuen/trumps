@@ -147,9 +147,14 @@ async function main() {
         rng: () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296 });
     })()`);
     await evalValue(localApp, "(() => { const select = document.querySelector('.match-length select'); select.value = '5'; select.dispatchEvent(new Event('change', { bubbles:true })); })()");
+    await localApp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await clickButtonByText(localApp, 'Play Solo');
     await waitFor(localApp, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
+    assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-back, .opp-card .card-back').length"), 48);
+    assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-face').length"), 0);
+    assert.strictEqual(await evalValue(localApp, "document.querySelector('.hand-card').getAnimations().length"), 0);
     await waitFor(localApp, "document.querySelector('.bidding-panel')");
+    assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-face').length"), 12);
     await click(localApp, '.open-menu');
     await waitFor(localApp, "document.querySelector('.table-menu[open]').textContent.includes('Best of 5')");
     await click(localApp, '.table-menu > form button');

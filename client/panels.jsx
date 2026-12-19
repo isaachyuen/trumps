@@ -4,12 +4,10 @@ const { useState } = React;
 const { bidGreaterThan } = window.TrumpsGameEngine;
 const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
-function ActionBar({ phase, turn, bidTurn, mySeat, isMyTurn, collecting, contract, firstBidderPreview, seatName, onNewMatch }) {
+function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collecting, contract, firstBidderPreview, seatName, onNewMatch }) {
   let text;
   if (phase === 'dealing') {
-    text = 'Dealing cards';
-  } else if (phase === 'bidding') {
-    text = bidTurn === mySeat ? 'Your bid - call or pass' : `Waiting on ${seatName(bidTurn)} to bid...`;
+    text = dealer === mySeat ? 'You deal' : seatName(dealer) + ' deals';
   } else if (phase === 'chooseTrump') {
     if (contract.declarer !== mySeat) return <div className="action-bar">{seatName(contract.declarer)} is choosing trump</div>;
     text = firstBidderPreview ? 'Review the kitty, then choose trump' : 'Choose trump suit';
