@@ -258,7 +258,7 @@ body { background: var(--bg); color: var(--ink); }
     box-shadow 0.2s,
     opacity 0.2s;
   cursor: pointer;
-  transform-origin: bottom center;
+  transform-origin: center;
 }
 .hand-card.disabled {
   cursor: not-allowed;
@@ -454,111 +454,21 @@ body { background: var(--bg); color: var(--ink); }
 
 /* ---------- DEALING ANIMATION ---------- */
 .dealing-animation {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 5;
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:clamp(32px,4vw,52px); aspect-ratio:5/7; pointer-events:none;
+  box-shadow:0 2px #eadab8,0 4px #18372f,0 6px #efdfb5,0 10px 13px #031b1666;
+  border-radius:var(--radius);
 }
-.deal-stack,
-.deal-card {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: calc(var(--card-w) * 0.62);
-  height: calc(var(--card-h) * 0.62);
-}
-.deal-stack {
-  transform: translate(calc(-50% + var(--sx, 0px)), calc(-50% + var(--sy, 0px))) rotate(-5deg);
-  filter: drop-shadow(0 8px 14px rgba(0,0,0,0.28));
-  opacity: 0.72;
-}
-.deal-card {
-  opacity: 0;
-  filter: drop-shadow(0 6px 12px rgba(0,0,0,0.24));
-  animation: deal-card 0.34s cubic-bezier(0.18, 0.86, 0.24, 1) forwards;
-  --sx: 0px;
-  --sy: 0px;
-  --dx: 0px;
-  --dy: 0px;
-  --rot: 0deg;
-}
-.deal-card.to-south { --dx: 0px; --dy: 34vh; --rot: -7deg; }
-.deal-card.to-north { --dx: 0px; --dy: -34vh; --rot: 5deg; }
-.deal-card.to-west  { --dx: -34vw; --dy: 0px; --rot: -92deg; }
-.deal-card.to-east  { --dx: 34vw; --dy: 0px; --rot: 92deg; }
-.deal-preview-hand {
-  position: absolute;
-  width: calc(var(--card-w) * 0.7);
-  height: calc(var(--card-h) * 0.7);
-  pointer-events: none;
-  z-index: 1;
-}
-.deal-preview-hand.south {
-  left: 50%;
-  bottom: 96px;
-  transform: translateX(-50%);
-}
-.deal-preview-hand.north {
-  left: 50%;
-  top: 100px;
-  transform: translateX(-50%);
-}
-.deal-preview-hand.west {
-  left: 98px;
-  top: 50%;
-  transform: translateY(-50%) rotate(90deg);
-}
-.deal-preview-hand.east {
-  right: 98px;
-  top: 50%;
-  transform: translateY(-50%) rotate(-90deg);
-}
-.deal-preview-card {
-  position: absolute;
-  left: 0;
-  top: 0;
-  width: calc(var(--card-w) * 0.7);
-  height: calc(var(--card-h) * 0.7);
-  opacity: 0;
-  transform:
-    translateX(calc(var(--deal-x) * 0.55))
-    translateY(calc(10px + var(--deal-y)))
-    scale(0.72)
-    rotate(calc(var(--deal-rot) * 0.4));
-  filter: drop-shadow(0 3px 6px rgba(0,0,0,0.18));
-  animation: deal-preview-card 0.26s cubic-bezier(0.18, 0.86, 0.24, 1) forwards;
-  animation-delay: var(--deal-delay);
-}
-@keyframes deal-card {
-  0% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(0.78) rotate(-8deg);
-  }
-  16%, 72% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.9) rotate(var(--rot));
-  }
-}
-@keyframes deal-preview-card {
-  0% {
-    opacity: 0;
-    transform:
-      translateX(calc(var(--deal-x) * 0.55))
-      translateY(calc(10px + var(--deal-y)))
-      scale(0.72)
-      rotate(calc(var(--deal-rot) * 0.4));
-  }
-  100% {
-    opacity: 1;
-    transform:
-      translateX(var(--deal-x))
-      translateY(var(--deal-y))
-      scale(1)
-      rotate(var(--deal-rot));
-  }
+.dealing-animation.from-west { left:33%; }
+.dealing-animation.from-east { left:67%; }
+.dealing-animation.from-north { top:34%; }
+.dealing-animation.from-south { top:62%; }
+
+.stage[data-phase="dealing"] .player-hand { pointer-events:none; }
+.stage[data-phase="bidding"] .hand-card .card-face { animation:show-face .22s ease-out backwards; }
+@keyframes show-face {
+  from { transform:perspective(350px) rotateY(85deg); }
+  to { transform:perspective(350px) rotateY(0); }
 }
 
 /* ---------- TRICK AREA ---------- */
@@ -1313,10 +1223,6 @@ body { background: var(--bg); color: var(--ink); }
   .opp-hand.north { top: 70px; }
   .opp-hand.west { left: 70px; }
   .opp-hand.east { right: 70px; }
-  .deal-preview-hand.north { top: 82px; }
-  .deal-preview-hand.west { left: 76px; }
-  .deal-preview-hand.east { right: 76px; }
-  .deal-preview-hand.south { bottom: 82px; }
   .action-bar {
     left: 10px;
     bottom: 10px;
@@ -1326,17 +1232,6 @@ body { background: var(--bg); color: var(--ink); }
 @media (max-width: 600px) {
   :root { --card-w: 48px; --card-h: 68px; --south-hand-bottom: 28px; }
   .opp-card { margin-left: -22px; }
-  .deal-preview-card {
-    transform:
-      translateX(calc(var(--deal-x) * 0.46))
-      translateY(calc(8px + var(--deal-y)))
-      scale(0.72)
-      rotate(calc(var(--deal-rot) * 0.4));
-  }
-  .deal-preview-hand.south { bottom: 70px; }
-  .deal-preview-hand.north { top: 74px; }
-  .deal-preview-hand.west { left: 58px; }
-  .deal-preview-hand.east { right: 58px; }
   .seat-south { bottom: 8px; }
   .seat-north { top: 60px; }
 }
@@ -1444,7 +1339,7 @@ body { background: var(--bg); color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition:none !important; }
-  .deal-card { display:none; }
+  .dealing-animation { display:none; }
 }
 
 /* Rules and audio controls */
@@ -1543,3 +1438,25 @@ body { background: var(--bg); color: var(--ink); }
   .topbar .open-menu { padding:0; }
 }
 @media (max-height:570px) { .topbar { padding-block:0; } }
+
+/* Smaller tables use compact stacks in the same spots during the deal and auction. */
+@media (max-width:760px), (orientation:landscape) and (max-height:570px) {
+  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand {
+    display:flex; scale:.62; top:22%; transform:translateY(-50%); transform-origin:center;
+  }
+  .stage .opp-hand .opp-card { width:32px; height:45px; margin:0 0 0 -26px; }
+  .stage .opp-hand .opp-card:first-child { margin:0; }
+  .stage .opp-hand.west { left:0; }
+  .stage .opp-hand.east { right:0; }
+  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand.north {
+    transform:translateX(-50%); transform-origin:left; top:64px;
+  }
+}
+@media (max-height:740px) and (max-width:760px) {
+  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand { top:13%; }
+  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand.north { top:6px; }
+}
+@media (orientation:landscape) and (max-height:570px) {
+  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand { top:14%; }
+  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand.north { top:0; }
+}

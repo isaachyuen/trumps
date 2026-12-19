@@ -262,7 +262,7 @@ function useGameState() {
 
   const teamA_tricks = tricksWon.S + tricksWon.N;
   const teamB_tricks = tricksWon.W + tricksWon.E;
-  const showHands = Boolean(hands) && phase !== 'dealing';
+  const showHands = Boolean(hands);
   const activeSeat =
     phase === 'bidding' ? bidTurn :
     phase === 'chooseTrump' || phase === 'kitty' ? contract?.declarer :
