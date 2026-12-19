@@ -13,7 +13,7 @@
   --accent: oklch(0.6 0.12 70);
   --gold: oklch(0.78 0.13 85);
   --card-bg: #fdfcf8;
-  --card-back: oklch(0.45 0.13 260);
+  --card-back: #172e39;
 
   --card-w: 80px;
   --card-h: 112px;
@@ -650,7 +650,7 @@ body { background: var(--bg); color: var(--ink); }
   margin-left: -28px;
   background-image: var(--card-back-pattern);
   background-color: var(--card-back);
-  border: 1px solid oklch(0.3 0.13 260);
+  border: 1px solid #e1c994;
   box-shadow: 0 1px 3px rgba(0,0,0,0.15);
 }
 .opp-card:first-child { margin-left: 0; }
@@ -692,9 +692,9 @@ body { background: var(--bg); color: var(--ink); }
 .hand-card.disabled .card-face {
   opacity: 0.55;
 }
-.hand-card:not(.disabled):hover {
-  z-index: 100;
-  transform: var(--rest-transform) translateY(-22px) !important;
+.hand-card:enabled:is(:hover, :focus-visible) {
+  z-index: 100 !important;
+  transform: var(--rest-transform) translateY(-14px) !important;
   box-shadow: 0 18px 30px -10px rgba(0,0,0,0.35);
   border-radius: var(--radius);
 }
@@ -829,7 +829,7 @@ body { background: var(--bg); color: var(--ink); }
   height: 100%;
   border-radius: var(--radius);
   background: var(--card-back);
-  border: 1px solid oklch(0.27 0.13 260);
+  border: 1px solid #e1c994;
   position: relative;
   overflow: hidden;
 }
@@ -843,14 +843,10 @@ body { background: var(--bg); color: var(--ink); }
 .card-back.diamonds::after {
   content: '';
   position: absolute;
-  inset: 8px;
-  background-image:
-    linear-gradient(45deg,  oklch(0.63 0.13 260 / 0.6) 25%, transparent 25%),
-    linear-gradient(-45deg, oklch(0.63 0.13 260 / 0.6) 25%, transparent 25%),
-    linear-gradient(45deg,  transparent 75%, oklch(0.63 0.13 260 / 0.6) 75%),
-    linear-gradient(-45deg, transparent 75%, oklch(0.63 0.13 260 / 0.6) 75%);
-  background-size: 12px 12px;
-  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+  inset: 6%;
+  border: 1px solid #dec184;
+  background: repeating-linear-gradient(55deg, transparent 0 5px, #ddc38c66 5px 6px),
+              repeating-linear-gradient(-55deg, transparent 0 5px, #ddc38c66 5px 6px);
 }
 .card-back.weave::after {
   content: '';
@@ -1004,7 +1000,8 @@ body { background: var(--bg); color: var(--ink); }
   position: absolute;
   width: var(--card-w);
   height: var(--card-h);
-  transition: all 1.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: play-in .26s ease-out;
+  transition: transform .55s ease-in, opacity .25s .28s;
   filter: drop-shadow(0 6px 14px rgba(0,0,0,0.3));
 }
 .trick-card.south { left: 50%; bottom: 28px; transform: translate(-50%, 0) rotate(-2deg); }
@@ -1012,15 +1009,19 @@ body { background: var(--bg); color: var(--ink); }
 .trick-card.west  { left: 10px; top: 50%;    transform: translate(0, -50%) rotate(-92deg); }
 .trick-card.east  { right: 10px; top: 50%;   transform: translate(0, -50%) rotate(92deg); }
 
-.trick-card.collecting.south { transform: translate(-50%, 200vh) rotate(-2deg); opacity: 0; }
-.trick-card.collecting.north { transform: translate(-50%, -200vh) rotate(2deg); opacity: 0; }
-.trick-card.collecting.west  { transform: translate(-200vw, -50%) rotate(-92deg); opacity: 0; }
-.trick-card.collecting.east  { transform: translate(200vw, -50%) rotate(92deg); opacity: 0; }
-
-.trick-card.collecting.to-south { transform: translate(-50%, 200vh) rotate(-2deg); opacity: 0; }
-.trick-card.collecting.to-north { transform: translate(-50%, -200vh) rotate(2deg); opacity: 0; }
-.trick-card.collecting.to-west  { transform: translate(-200vw, -50%) rotate(-92deg); opacity: 0; }
-.trick-card.collecting.to-east  { transform: translate(200vw, -50%) rotate(92deg); opacity: 0; }
+.trick-card.south, .trick-card.collecting.to-south { --tx:0px; --ty:30vh; }
+.trick-card.north, .trick-card.collecting.to-north { --tx:0px; --ty:-30vh; }
+.trick-card.west, .trick-card.collecting.to-west { --tx:-36vw; --ty:0px; }
+.trick-card.east, .trick-card.collecting.to-east { --tx:36vw; --ty:0px; }
+.trick-card.winner { outline:3px solid #ffd372; border-radius:var(--radius); }
+.trick-card.collecting {
+  top:50%; left:50%; right:auto; bottom:auto; opacity:0;
+  transform:translate(calc(-50% + var(--tx)),calc(-50% + var(--ty))) scale(.65);
+}
+@keyframes play-in {
+  from { translate:var(--tx) var(--ty); opacity:.25; scale:.82; }
+  to { translate:0 0; opacity:1; scale:1; }
+}
 
 /* trump reveal */
 .trump-reveal {
@@ -1158,6 +1159,7 @@ body { background: var(--bg); color: var(--ink); }
   gap: 4px;
 }
 .score-card .match-options button {
+  min-width:32px;
   height: 26px;
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -2154,7 +2156,7 @@ body { background: var(--bg); color: var(--ink); }
 .stage .bidding-panel { max-width:490px; border-radius:10px; }
 .stage .bp-title { font: bold 20px Georgia,serif; }
 .stage .bp-sub { color:var(--ink-2); }
-.stage .bid-chip .bc-seat { width:auto; max-width:76px; overflow:hidden; text-overflow:ellipsis; }
+.stage .bid-chip .bc-seat { display:block; white-space:nowrap; line-height:16px; background:none; color:var(--ink); font-size:11px; width:auto; max-width:76px; overflow:hidden; text-overflow:ellipsis; }
 .stage .bid-submit { background:#0b513e; color:white; height:40px; }
 .stage .bid-pass { height:40px; }
 .stage .bid-level.active, .stage .bid-mode-toggle button.active { background:#f5da9e; border-color:#b79550; color:#123329; }
@@ -2170,3 +2172,22 @@ body { background: var(--bg); color: var(--ink); }
 }
 
 .tap-hint { position:absolute; top:-62px; left:50%; transform:translateX(-50%); color:#fff8df; background:#052f27; padding:6px 14px; border-radius:20px; white-space:nowrap; font-size:13px; }
+
+@media (min-width: 901px) and (min-height: 760px) {
+  .player-hand-zone { --card-w:90px; --card-h:126px; }
+  .player-hand-zone { bottom:36px; }
+}
+.card-face { background-color:#fffdf4; }
+.card-face .face-letter { font-family:Georgia,serif; font-style:italic; }
+.card-face.face-card::before { content:""; position:absolute; inset:18% 24%; border:3px double #b39758; }
+@media (max-width:760px) {
+  .trick-zone { width:min(78vw,260px); height:230px; top:54%; }
+  .hand-card .card-face .rank { font-size:15px; }
+  .hand-card .card-face .corner-suit { font-size:14px; }
+  .hand-card:not(:last-child):not(:focus-visible):not(:hover) .card-face > :not(.corner), .hand-card:not(:last-child):not(:focus-visible):not(:hover) .card-face::before { visibility:hidden; }
+  .hand-card { --fan-angle:0deg !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important; transition:none !important; }
+  .deal-card { display:none; }
+}
