@@ -353,8 +353,19 @@ function GameTable({ state, tweaks, tools }) {
   } = state;
 
   return (
-    <div className="app">
+    <div className={isRemoteClient ? "app remote-table" : "app"}>
       <TopBar tools={tools} round={round} phase={phase} matchHands={matchHands} handsWon={handsWon} multiplayer={multiplayer} playMode={playMode} mySeat={mySeat} />
+      {isRemoteClient && <div className="room-controls">
+        {Object.entries(multiplayer.room.seats).map(([seat, player]) => player && !player.connected && (
+          <span key={seat} role="status">
+            {player.name} · {player.awaitingReturn ? 'Disconnected. Bot after 30s.' : 'Bot playing'}
+            {player.awaitingReturn && multiplayer.isHost && (
+              <button onClick={() => multiplayer.useBot(seat)}>Continue with bot</button>
+            )}
+          </span>
+        ))}
+        <a href="/">Leave table</a>
+      </div>}
       <div className="stage">
         <div className="felt"><div className="felt-disc" /></div>
 

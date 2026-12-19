@@ -193,12 +193,12 @@ function useGameState() {
     multiplayer.createRoom(cleanName);
   }, [multiplayer.createRoom]);
 
-  const joinHostedGame = useCallback((roomCode, name) => {
+  const joinHostedGame = useCallback((roomCode, name, resumeOnly = false) => {
     const cleanName = cleanPlayerName(name);
     setPlayerName(cleanName);
     setMultiplayerRole('join');
     setPlayMode('host');
-    multiplayer.joinRoom(roomCode, cleanName, '', true);
+    multiplayer.joinRoom(roomCode, cleanName, '', true, resumeOnly);
   }, [multiplayer.joinRoom]);
 
   const applyLocalCommand = useCallback((command) => {
@@ -229,6 +229,10 @@ function useGameState() {
   useEffect(() => {
     if (phase !== 'kitty') setKittyDiscards([]);
   }, [phase, contract?.declarer]);
+
+  useEffect(() => {
+    if (multiplayer.status === 'offline') setKittyDiscards([]);
+  }, [multiplayer.status]);
 
   const onPlayMine = (card) => {
     if (!isMyTurn || !legalIds.includes(card.id)) return;

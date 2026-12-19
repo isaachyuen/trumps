@@ -7,6 +7,7 @@ function useMultiplayerSession() {
   const [error, setError] = React.useState(null);
   const [gameState, setGameState] = React.useState(null);
   const [revision, setRevision] = React.useState(0);
+  const [savedRoom, setSavedRoom] = React.useState(() => localStorage.getItem('trumps_last_room'));
   const socketRef = React.useRef(null);
   const revisionRef = React.useRef(0);
 
@@ -21,27 +22,46 @@ function useMultiplayerSession() {
     const socket = new WebSocket(`${window.location.protocol === 'https:' ? 'wss' : 'ws'}://${host}/ws`);
     socketRef.current = socket;
 
-    socket.addEventListener('open', () => setStatus('connected'));
+    // A socket is playable only after the server acknowledges room membership.
     socket.addEventListener('close', () => {
+      if (socketRef.current !== socket) return;
       setStatus('offline');
       setIsHost(false);
     });
     socket.addEventListener('error', () => {
+      if (socketRef.current !== socket) return;
       setError('Multiplayer server unavailable');
       setStatus('offline');
     });
     socket.addEventListener('message', event => {
+      if (socketRef.current !== socket) return;
       const message = JSON.parse(event.data);
       if (message.type === protocol.serverEvents.ROOM_STATE) {
+        setStatus('connected');
+        setError(null);
         setRoom(message.room);
         setSeat(message.seat);
         setIsHost(Boolean(message.isHost));
-        if (message.token) window.localStorage.setItem('trumps_player_token', message.token);
+        if (message.token && message.seat) {
+          const code = message.room.code;
+          localStorage.setItem('trumps_seat_' + code, message.token);
+          localStorage.setItem('trumps_last_room', code);
+          setSavedRoom(code);
+        }
       } else if (message.type === protocol.serverEvents.GAME_STATE) {
+        setError(null);
         setGameState(message.state);
         setRevision(message.revision || 0);
         revisionRef.current = message.revision || 0;
       } else if (message.type === protocol.serverEvents.ERROR || message.type === protocol.serverEvents.INVALID_ACTION) {
+        if (message.expired && socket.joinCode) {
+          localStorage.removeItem('trumps_seat_' + socket.joinCode);
+          if (localStorage.getItem('trumps_last_room') === socket.joinCode) {
+            localStorage.removeItem('trumps_last_room');
+            setSavedRoom(null);
+          }
+        }
+        if (message.type === protocol.serverEvents.ERROR) setStatus('offline');
         setError(message.message);
       }
     });
@@ -50,7 +70,12 @@ function useMultiplayerSession() {
   }, [protocol]);
 
   const send = React.useCallback((message) => {
+    if (message.type === protocol.clientEvents.JOIN_ROOM || message.type === protocol.clientEvents.CREATE_ROOM) {
+      setError(null);
+      setStatus('connecting');
+    } else if (socketRef.current?.readyState !== WebSocket.OPEN) return;
     const socket = connect();
+    if (message.roomCode) socket.joinCode = message.roomCode;
     const transmit = () => socket.send(JSON.stringify(message));
     if (socket.readyState === WebSocket.OPEN) transmit();
     else socket.addEventListener('open', transmit, { once: true });
@@ -62,11 +87,10 @@ function useMultiplayerSession() {
       seat: 'S',
       waitForSeat: true,
       name: playerName,
-      token: window.localStorage.getItem('trumps_player_token'),
     });
   }, [protocol, send]);
 
-  const joinRoom = React.useCallback((roomCode, playerName = 'Guest', seat = '', waitForSeat = false) => {
+  const joinRoom = React.useCallback((roomCode, playerName = 'Guest', seat = '', waitForSeat = false, resumeOnly = false) => {
     const code = protocol.normalizeRoomCode(roomCode);
     if (!code) return;
     send({
@@ -75,7 +99,8 @@ function useMultiplayerSession() {
       seat,
       waitForSeat,
       name: playerName,
-      token: window.localStorage.getItem('trumps_player_token'),
+      token: localStorage.getItem('trumps_seat_' + code),
+      resumeOnly,
     });
   }, [protocol, send]);
 
@@ -117,7 +142,9 @@ function useMultiplayerSession() {
   }, [protocol, sendGameCommand]);
 
   return {
-    status, room, seat, isHost, error, gameState, revision,
+    status, room, seat, isHost, error, gameState, revision, savedRoom,
+    reconnect: () => joinRoom(room.code, '', '', true, true),
+    useBot: seat => send({ type: protocol.clientEvents.USE_BOT, seat }),
     createRoom, joinRoom, chooseSeat, startMatch, submitBid, chooseTrump, discardKitty, playCard,
   };
 }

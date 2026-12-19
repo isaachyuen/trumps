@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { randomUUID } = require('node:crypto');
 const http = require('http');
 const path = require('path');
 const { WebSocketServer } = require('ws');
@@ -72,6 +73,7 @@ function destroyRoom(room) {
   if (room.cleanupTimer) clearTimeout(room.cleanupTimer);
   room.timer = null;
   room.cleanupTimer = null;
+  for (const player of roomPlayers(room)) clearTimeout(player.graceTimer);
   rooms.delete(room.code);
 }
 
@@ -99,7 +101,7 @@ function publicRoom(room) {
     matchActive: Boolean(room.gameState),
     seats: Object.fromEntries(protocol.seats.map(seat => {
       const player = room.seats[seat];
-      return [seat, player ? { occupied: true, name: player.name, connected: player.connected } : null];
+      return [seat, player ? { occupied: true, name: player.name, connected: player.connected, awaitingReturn: !!player.graceTimer } : null];
     })),
     waiting: room.waiting.map(player => ({ name: player.name, connected: player.connected })),
     createdAt: room.createdAt,
@@ -166,24 +168,32 @@ function firstOpenSeat(room, preferredSeat) {
   return protocol.seats.find(seat => !room.seats[seat]) || null;
 }
 
-function cryptoToken() {
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+function continueWithBot(room, player) {
+  clearTimeout(player.graceTimer);
+  player.graceTimer = null;
+  updateSeatControl(room);
 }
 
 function humanSeatsFor(room) {
-  return protocol.seats.filter(seat => room.seats[seat]?.connected);
+  return protocol.seats.filter(seat => room.seats[seat]?.connected || room.seats[seat]?.graceTimer);
 }
 
 function updateSeatControl(room, reconnecting = false) {
   broadcastRoom(room);
   const state = room.gameState;
   if (!state) return;
+  if (!connectedPlayers(room).length) {
+    clearTimeout(room.timer);
+    room.timer = null;
+    return;
+  }
   const next = gameEngine.setHumanSeats(state, humanSeatsFor(room));
   if (next.pendingTimer !== state.pendingTimer) {
     commitGameState(room, next);
   } else {
     // Preserve the current deadline when another seat changes hands.
     room.gameState = next;
+    if (!room.timer && next.pendingTimer) scheduleRoom(room);
     if (reconnecting) broadcastGameState(room);
   }
 }
@@ -193,6 +203,8 @@ function joinRoom(ws, room, payload) {
   const reconnect = roomPlayers(room).find(player => player.token === reconnectToken);
   if (reconnect) {
     cancelRoomCleanup(room);
+    clearTimeout(reconnect.graceTimer);
+    reconnect.graceTimer = null;
     const previous = reconnect.socket;
     reconnect.socket = ws;
     if (previous && previous !== ws) previous.close();
@@ -204,6 +216,10 @@ function joinRoom(ws, room, payload) {
     return;
   }
 
+  if (room.gameState || payload.resumeOnly) {
+    send(ws, protocol.serverEvents.ERROR, { message: 'No saved seat for this room. Rejoin from the original browser.', expired: true });
+    return;
+  }
   if (roomPlayers(room).length >= protocol.seats.length) {
     send(ws, protocol.serverEvents.ERROR, { message: 'Room is full.' });
     return;
@@ -213,7 +229,7 @@ function joinRoom(ws, room, payload) {
     const player = {
       seat: null,
       name: String(payload.name || 'Guest').slice(0, 24),
-      token: reconnectToken || cryptoToken(),
+      token: randomUUID(),
       socket: ws,
       connected: true,
       waiting: true,
@@ -235,7 +251,7 @@ function joinRoom(ws, room, payload) {
   const player = {
     seat,
     name: String(payload.name || `Player ${seat}`).slice(0, 24),
-    token: reconnectToken || cryptoToken(),
+    token: randomUUID(),
     socket: ws,
     connected: true,
   };
@@ -398,7 +414,18 @@ function handleMessage(ws, raw) {
     return;
   }
 
+  if (!message || typeof message !== 'object') return;
   if (ws.player && ws.player.socket !== ws) return;
+  if (ws.player && [protocol.clientEvents.CREATE_ROOM, protocol.clientEvents.JOIN_ROOM].includes(message.type)) return;
+  if (message.type === protocol.clientEvents.USE_BOT) {
+    const target = ws.room?.seats[message.seat];
+    if (!ws.player || ws.player.token !== ws.room.hostToken || !target?.graceTimer || target.connected) {
+      send(ws, protocol.serverEvents.INVALID_ACTION, { message: 'Only the host can cover a disconnected seat.' });
+      return;
+    }
+    continueWithBot(ws.room, target);
+    return;
+  }
   if (message.type === protocol.clientEvents.CREATE_ROOM) {
     joinRoom(ws, createRoom(), message);
     return;
@@ -406,7 +433,7 @@ function handleMessage(ws, raw) {
   if (message.type === protocol.clientEvents.JOIN_ROOM) {
     const room = rooms.get(protocol.normalizeRoomCode(message.roomCode));
     if (!room) {
-      send(ws, protocol.serverEvents.ERROR, { message: 'Room not found.' });
+      send(ws, protocol.serverEvents.ERROR, { message: 'Room not found.', expired: true });
       return;
     }
     joinRoom(ws, room, message);
@@ -440,6 +467,9 @@ function handleClose(ws) {
   player.socket = null;
   if (!player.seat) removeWaiting(room, player);
   if (player.token === room.hostToken) transferHost(room);
+  if (player.seat && room.gameState && room.gameState.phase !== 'matchEnd') {
+    player.graceTimer = setTimeout(() => continueWithBot(room, player), 30000);
+  }
   updateSeatControl(room);
   scheduleRoomCleanup(room);
 }
@@ -468,7 +498,21 @@ function serveStatic(req, res) {
 const server = http.createServer(serveStatic);
 const wss = new WebSocketServer({ server, path: '/ws' });
 
+// An interrupted network may never send a WebSocket close frame.
+setInterval(() => {
+  for (const socket of wss.clients) {
+    if (socket.readyState !== 1) continue;
+    if (socket.awaitingPong) socket.terminate();
+    else {
+      socket.awaitingPong = true;
+      socket.ping();
+    }
+  }
+}, 10000).unref();
+
 wss.on('connection', ws => {
+  ws.on('error', () => ws.terminate());
+  ws.on('pong', () => { ws.awaitingPong = false; });
   send(ws, protocol.serverEvents.CONNECTED, { protocolVersion: protocol.version });
   ws.on('message', raw => handleMessage(ws, raw));
   ws.on('close', () => handleClose(ws));

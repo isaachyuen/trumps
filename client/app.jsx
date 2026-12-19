@@ -97,9 +97,26 @@ function GameScreen({ game, tweaks }) {
           onStartLocal={game.startLocalGame}
           onHostGame={game.startHostedGame}
           onJoinGame={game.joinHostedGame}
+          savedRoom={game.multiplayer.savedRoom}
           multiplayerError={game.multiplayer.error}
         />
       </div>
+    );
+  }
+
+  const session = game.multiplayer;
+  if (game.playMode === 'host' && session.room && session.status !== 'connected') {
+    return (
+      <main className="start-screen">
+        <section className="lobby-panel">
+          <h1>Connection lost</h1>
+          <p role="status">{session.error || 'Rejoin to take back your seat. Moves already made by the bot will stand.'}</p>
+          {session.seat && <button className="lobby-start" disabled={session.status === 'connecting'} onClick={session.reconnect}>
+            {session.status === 'connecting' ? 'Reconnecting…' : 'Rejoin room ' + session.room.code}
+          </button>}
+          <a href="/">Return home</a>
+        </section>
+      </main>
     );
   }
 
@@ -164,7 +181,7 @@ function AceFan() {
   );
 }
 
-function StartScreen({ tools, onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
+function StartScreen({ tools, savedRoom, onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
   const [name, setName] = useState(() => window.localStorage.getItem('trumps_player_name') || randomPlayerName());
   const [roomCode, setRoomCode] = useState('');
   const canJoin = roomCode.trim().length === 5;
@@ -217,6 +234,9 @@ function StartScreen({ tools, onStartLocal, onHostGame, onJoinGame, multiplayerE
               <span>Host Game</span>
             </button>
           </div>
+          {savedRoom && <button className="resume-room" onClick={() => onJoinGame(savedRoom, rememberName(), true)}>
+            Rejoin room {savedRoom}
+          </button>}
           <div className="start-join">
             <label htmlFor="start-room-code">Have a room code?</label>
             <div className="start-join-row">
