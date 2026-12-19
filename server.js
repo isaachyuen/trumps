@@ -107,10 +107,11 @@ function publicRoom(room) {
 }
 
 function broadcastRoom(room) {
+  const snapshot = publicRoom(room);
   for (const player of roomPlayers(room)) {
     if (player.socket) {
       send(player.socket, protocol.serverEvents.ROOM_STATE, {
-        room: publicRoom(room),
+        room: snapshot,
         seat: player.seat,
         token: player.token,
         isHost: player.token === room.hostToken,
@@ -169,21 +170,44 @@ function cryptoToken() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
 }
 
+function humanSeatsFor(room) {
+  return protocol.seats.filter(seat => room.seats[seat]?.connected);
+}
+
+function updateSeatControl(room, reconnecting = false) {
+  broadcastRoom(room);
+  const state = room.gameState;
+  if (!state) return;
+  const next = gameEngine.setHumanSeats(state, humanSeatsFor(room));
+  if (next.pendingTimer !== state.pendingTimer) {
+    commitGameState(room, next);
+  } else {
+    // Preserve the current deadline when another seat changes hands.
+    room.gameState = next;
+    if (reconnecting) broadcastGameState(room);
+  }
+}
+
 function joinRoom(ws, room, payload) {
   const reconnectToken = String(payload.token || '');
   const reconnect = roomPlayers(room).find(player => player.token === reconnectToken);
   if (reconnect) {
     cancelRoomCleanup(room);
+    const previous = reconnect.socket;
     reconnect.socket = ws;
+    if (previous && previous !== ws) previous.close();
     reconnect.connected = true;
     ws.player = reconnect;
     ws.room = room;
     ensureHost(room);
-    broadcastRoom(room);
-    if (room.gameState) broadcastGameState(room);
+    updateSeatControl(room, true);
     return;
   }
 
+  if (roomPlayers(room).length >= protocol.seats.length) {
+    send(ws, protocol.serverEvents.ERROR, { message: 'Room is full.' });
+    return;
+  }
   if (payload.waitForSeat) {
     cancelRoomCleanup(room);
     const player = {
@@ -260,10 +284,11 @@ function rememberAction(room, actionId) {
 }
 
 function commitGameState(room, state, acceptedActionId = null) {
+  const starting = !room.gameState;
   room.gameState = state;
   room.revision += 1;
   rememberAction(room, acceptedActionId);
-  broadcastRoom(room);
+  if (starting) broadcastRoom(room);
   broadcastGameState(room, acceptedActionId);
   scheduleRoom(room);
 }
@@ -309,7 +334,7 @@ function startMatch(ws, message) {
     send(ws, protocol.serverEvents.INVALID_ACTION, { message: 'A match is already active.', actionId: message.actionId });
     return;
   }
-  const humanSeats = protocol.seats.filter(seat => room.seats[seat]);
+  const humanSeats = humanSeatsFor(room);
   const seatNames = Object.fromEntries(protocol.seats.map(seat => [
     seat,
     room.seats[seat]?.name || seat,
@@ -373,15 +398,9 @@ function handleMessage(ws, raw) {
     return;
   }
 
+  if (ws.player && ws.player.socket !== ws) return;
   if (message.type === protocol.clientEvents.CREATE_ROOM) {
-    const room = createRoom();
-    ws.room = room;
-    joinRoom(ws, room, message);
-    if (ws.player) {
-      room.hostToken = ws.player.token;
-      room.hostSeat = ws.player.seat;
-      broadcastRoom(room);
-    }
+    joinRoom(ws, createRoom(), message);
     return;
   }
   if (message.type === protocol.clientEvents.JOIN_ROOM) {
@@ -390,7 +409,6 @@ function handleMessage(ws, raw) {
       send(ws, protocol.serverEvents.ERROR, { message: 'Room not found.' });
       return;
     }
-    ws.room = room;
     joinRoom(ws, room, message);
     return;
   }
@@ -417,12 +435,12 @@ function handleMessage(ws, raw) {
 function handleClose(ws) {
   const player = ws.player;
   const room = ws.room;
-  if (!player || !room) return;
+  if (!player || !room || player.socket !== ws) return;
   player.connected = false;
   player.socket = null;
   if (!player.seat) removeWaiting(room, player);
   if (player.token === room.hostToken) transferHost(room);
-  broadcastRoom(room);
+  updateSeatControl(room);
   scheduleRoomCleanup(room);
 }
 

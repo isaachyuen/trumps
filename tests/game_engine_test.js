@@ -105,6 +105,39 @@ function testBotOnlyMatchCompletes() {
   assert.ok(state.handsWon.A >= 2 || state.handsWon.B >= 2);
 }
 
+function testSeatHandoff() {
+  const rng = seededRandom(7);
+  let state = runScheduled(engine.createMatch({ humanSeats: engine.SEATS, rng }), 1000, rng);
+  const seat = state.bidTurn;
+  const others = engine.SEATS.filter(other => other !== seat);
+  state = engine.setHumanSeats(state, others);
+  assert.strictEqual(state.pendingTimer.type, 'bot_bid');
+  assert.strictEqual(engine.setHumanSeats(state, []).pendingTimer, state.pendingTimer);
+  state = engine.setHumanSeats(state, engine.SEATS);
+  assert.strictEqual(state.pendingTimer, null);
+  for (const bid of [{ level: 4, mode: 'high' }, ...Array(3).fill({ pass: true })]) {
+    state = engine.applyCommand(state, state.bidTurn, { type: 'submit_bid', bid }).state;
+  }
+  assert.strictEqual(state.phase, 'chooseTrump');
+  state = engine.setHumanSeats(state, others);
+  assert.strictEqual(state.pendingTimer.type, 'reveal');
+  state = runScheduled(state, 2000, rng);
+  assert.strictEqual(state.pendingTimer.type, 'bot_kitty');
+  state = engine.setHumanSeats(state, engine.SEATS);
+  assert.strictEqual(state.pendingTimer, null);
+  assert.strictEqual(state.hands[seat].length, 16);
+  state = runScheduled(engine.setHumanSeats(state, others), 3000, rng);
+  assert.strictEqual(state.hands[seat].length, 12);
+  assert.strictEqual(new Set(state.hands[seat].map(card => card.id)).size, 12);
+  assert.strictEqual(state.pendingTimer.type, 'clear_toast');
+  state = runScheduled(state, 4000, rng);
+  assert.strictEqual(state.pendingTimer.type, 'bot_play');
+  state = engine.setHumanSeats(state, engine.SEATS);
+  assert.strictEqual(state.pendingTimer, null);
+  assert.strictEqual(engine.setHumanSeats(state, others).pendingTimer.type, 'bot_play');
+}
+
+testSeatHandoff();
 testDealAndProjectionPrivacy();
 testValidatedCommands();
 testFollowingSuitValidation();

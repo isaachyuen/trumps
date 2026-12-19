@@ -20,7 +20,6 @@ The frontend loads React and Babel from CDNs, so internet access is required unl
 - `app.jsx`: top-level screen routing and visual tweak integration.
 - `game_state.jsx`: thin React adapter for shared-engine local play and online state projections.
 - `shared/game_engine.js`: server-authoritative multiplayer engine, validation, bots, timers, scoring, and private state projections.
-- `game.jsx`: browser compatibility facade that exposes shared-engine helpers to the existing UI.
 - `seat_helpers.js`: seat topology, names, teams, and viewer perspective.
 - `lobby.jsx`: start screen and multiplayer lobby.
 - `table.jsx`: game table and card-hand UI.
@@ -56,6 +55,7 @@ The Node server owns the canonical online match.
 - Opponent hands are represented by hidden placeholder cards; complete hands are never broadcast to every client.
 - Bots and phase timers run on the server.
 - Match progression continues if the original host disconnects.
+- Bots cover disconnected seats until players reconnect. A replacement tab takes over the old socket. Waiting players count toward the four-player limit.
 - If the host disconnects, ownership transfers to the first connected seated player in `S/W/N/E` order, or to the first connected waiting player when nobody is seated.
 - A reconnecting seated player can reclaim the seat with the token stored in browser `localStorage`.
 - When the final connected player leaves, the room is deleted after `TRUMPS_ABANDONED_ROOM_TTL_MS` (30 minutes by default). A reconnect during that grace period cancels cleanup.

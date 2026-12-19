@@ -1,8 +1,8 @@
 {
 // Heads-up display and interaction panels.
-const { useState: usePanelState, useEffect: usePanelEffect } = React;
-const useState = usePanelState;
-const useEffect = usePanelEffect;
+const { useState, useEffect } = React;
+const { bidGreaterThan } = window.TrumpsGameEngine;
+const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
 function Hud({ trump, round, turn, contract, phase, seatName }) {
   const isRed = trump === '♥' || trump === '♦';
@@ -289,6 +289,6 @@ function BiddingPanel({ myTurn, currentHigh, onBid, bids, seatName }) {
 }
 
 
-Object.assign(window, { Hud, ScoreCard, ActionBar, KittyPanel, TrumpPicker, BiddingPanel });
+Object.assign(window, { SUIT_NAMES, Hud, ScoreCard, ActionBar, KittyPanel, TrumpPicker, BiddingPanel });
 
 }

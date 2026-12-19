@@ -89,15 +89,7 @@ async function main() {
     assert.ok(progressed.revision > 1, 'server advances state after host disconnect');
 
     const app = await openPage(debugPort, `http://127.0.0.1:${serverPort}/trumps_table.html`);
-    await delay(3000);
-    const appDiagnostic = await evalValue(app, `({
-      hasStart: document.querySelector('#start-title')?.textContent === 'Choose a table',
-      rootHtml: document.querySelector('#root')?.innerHTML || '',
-      reactType: typeof window.React,
-      babelType: typeof window.Babel,
-      title: document.title
-    })`);
-    assert.ok(appDiagnostic.hasStart, `app failed to render: ${JSON.stringify(appDiagnostic)}`);
+    await waitFor(app, `document.querySelector('#start-title')?.textContent === 'Choose a table'`);
     await fill(app, '#start-player-name', 'UI Smoke Host');
     await clickButtonByText(app, 'Host Game');
     await waitFor(app, `document.querySelector('.lobby-code b')?.textContent?.length === 5`);
@@ -249,6 +241,34 @@ async function main() {
       name: 'Reconnect Verifier',
     });
     await waitFor(reconnectVerifier, `window.smoke.latest('room_state')?.room?.code === ${JSON.stringify(reconnectCode)}`);
+
+    const join = { type: 'join_room', roomCode: reconnectCode, waitForSeat: true };
+    const seatClients = { S: reconnectOwner, W: reconnectVerifier };
+    for (const seat of ['N', 'E']) {
+      const player = await openPage(debugPort, 'about:blank');
+      seatClients[seat] = player;
+      await initClient(player, serverPort);
+      await sendClient(player, { ...join, seat, waitForSeat: false });
+      await waitFor(player, `window.smoke.latest('room_state')?.seat === '${seat}'`);
+    }
+    const fifth = await openPage(debugPort, 'about:blank');
+    await initClient(fifth, serverPort);
+    await sendClient(fifth, join);
+    await waitFor(fifth, `window.smoke.latest('error')?.message === 'Room is full.'`);
+
+    // A replacement tab can reclaim a full room without losing the host seat.
+    await initClient(reconnectOwner, serverPort);
+    await sendClient(reconnectOwner, { ...join, token: reconnectToken });
+    await waitFor(reconnectClient, 'window.smoke.ws.readyState === WebSocket.CLOSED');
+    await sendClient(reconnectVerifier, { type: 'choose_seat', seat: 'W' });
+    await waitFor(reconnectOwner, `window.smoke.latest('room_state')?.room.seats.W?.connected`);
+    assert.ok(await evalValue(reconnectOwner, "window.smoke.latest('room_state').isHost"));
+    await sendClient(reconnectOwner, { type: 'start_match', matchHands: 3 });
+    await waitFor(reconnectOwner, "window.smoke.latest('game_state')?.state.phase === 'bidding'");
+    const bidder = await evalValue(reconnectOwner, "window.smoke.latest('game_state').state.bidTurn");
+    const observer = bidder === 'S' ? reconnectVerifier : reconnectOwner;
+    await evalValue(seatClients[bidder], 'window.smoke.ws.close()');
+    await waitFor(observer, "window.smoke.latest('game_state')?.state.bids.length === 1");
 
     console.log(`browser smoke ok: room ${roomCode}, phase ${progressed.state.phase}, revision ${progressed.revision}`);
   } finally {
