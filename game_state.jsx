@@ -4,12 +4,6 @@ const { useEffect, useCallback, useState } = React;
 const GAME_ENGINE = window.TrumpsGameEngine;
 
 const TURN_TIME_MS = 12000;
-const POST_TRICK_MS = GAME_ENGINE.DELAYS.collectComplete - GAME_ENGINE.DELAYS.collectStart;
-const PRE_COLLECT_MS = GAME_ENGINE.DELAYS.collectStart;
-const REVEAL_MS = GAME_ENGINE.DELAYS.reveal;
-const DEAL_MS = GAME_ENGINE.DELAYS.deal;
-const BOT_DELAY = [GAME_ENGINE.DELAYS.botPlay, GAME_ENGINE.DELAYS.botPlay];
-const BID_BOT_DELAY = [GAME_ENGINE.DELAYS.botBid, GAME_ENGINE.DELAYS.botBid];
 
 const EMPTY_GAME_STATE = {
   phase: 'dealing',
@@ -104,7 +98,7 @@ function useGameState() {
   const mySeat = getMySeat(playMode, multiplayer);
   const currentHigh = bids.filter(bid => !bid.pass).slice(-1)[0] || null;
   const lowSortActive = contract?.mode === 'low' || currentHigh?.mode === 'low';
-  const hand = sortHand(hands?.[mySeat] || [], lowSortActive);
+  const hand = GAME_ENGINE.sortHand(hands?.[mySeat] || [], lowSortActive);
   const isMyTurn = phase === 'play' && turn === mySeat && !collecting && trickPlays.length < 4;
   const legalIds = isMyTurn && hands ? GAME_ENGINE.legalCards(hand, trickPlays) : [];
   const getSeatName = useCallback(
@@ -257,12 +251,6 @@ function useGameState() {
 
 Object.assign(window, {
   TURN_TIME_MS,
-  POST_TRICK_MS,
-  PRE_COLLECT_MS,
-  REVEAL_MS,
-  DEAL_MS,
-  BOT_DELAY,
-  BID_BOT_DELAY,
   useGameState,
 });
 

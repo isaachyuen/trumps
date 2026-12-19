@@ -554,7 +554,7 @@
 
   function completeBotKitty(state, now) {
     const seat = state.contract.declarer;
-    const combined = [...state.hands[seat], ...state.kitty];
+    const combined = addKittyToDeclarer(state).hands[seat];
     const sorted = [...combined].sort((left, right) => {
       const leftTrump = left.suit === state.trump ? 1 : 0;
       const rightTrump = right.suit === state.trump ? 1 : 0;
@@ -671,6 +671,19 @@
     return { error: 'Unknown scheduled transition.' };
   }
 
+  function setHumanSeats(state, humanSeats, now = Date.now()) {
+    const next = { ...state, humanSeats };
+    const actor = state.phase === 'bidding' ? state.bidTurn : state.turn;
+    if (humanSeats.includes(actor) === state.humanSeats.includes(actor)) return next;
+    if (humanSeats.includes(actor)) {
+      if (state.pendingTimer?.type.startsWith('bot_')) next.pendingTimer = null;
+      return state.phase === 'kitty' ? addKittyToDeclarer(next) : next;
+    }
+    if (state.phase === 'chooseTrump') return resolveBidding(next, now);
+    if (state.phase === 'kitty') next.pendingTimer = schedule('bot_kitty', DELAYS.botKitty, now);
+    return scheduleAutomation(next, now);
+  }
+
   function scheduleAutomation(state, now = Date.now()) {
     if (!state || state.pendingTimer) return state;
     if (state.phase === 'bidding' && !state.humanSeats.includes(state.bidTurn)) {
@@ -749,6 +762,7 @@
     createMatch,
     applyCommand,
     applyScheduled,
+    setHumanSeats,
     scheduleAutomation,
     projectState,
   };
