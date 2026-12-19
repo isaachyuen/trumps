@@ -120,6 +120,7 @@ async function main() {
     await waitFor(app, "document.querySelector('.remote-table .hand-card')");
 
     // localhost and 127.0.0.1 have separate storage. Transfer without the old browser token.
+    await click(app, '.open-menu');
     await click(app, '.seat-code button');
     const secret = await evalValue(app, "document.querySelector('.seat-code input').value");
     const otherDevice = await openPage(debugPort, `http://localhost:${serverPort}/`);
@@ -145,16 +146,17 @@ async function main() {
       engine.createMatch = options => create({ ...options,
         rng: () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296 });
     })()`);
+    await evalValue(localApp, "(() => { const select = document.querySelector('.match-length select'); select.value = '5'; select.dispatchEvent(new Event('change', { bubbles:true })); })()");
     await clickButtonByText(localApp, 'Play Solo');
     await waitFor(localApp, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
-    await waitFor(localApp, `
-      document.querySelector('.center-disc.bidding') &&
-      document.querySelector('.center-disc.bidding')?.textContent?.includes('Auction')
-    `);
+    await waitFor(localApp, "document.querySelector('.bidding-panel')");
+    await click(localApp, '.open-menu');
+    await waitFor(localApp, "document.querySelector('.table-menu[open]').textContent.includes('Best of 5')");
+    await click(localApp, '.table-menu > form button');
 
     await waitFor(localApp, `document.querySelectorAll('.hand-card').length === 12 &&
       [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
-      document.querySelector('.hud').getBoundingClientRect().right < document.querySelector('.score-card').getBoundingClientRect().left`);
+      !document.querySelector('.kitty-stack, .hud, .score-card')`);
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
     assert.ok(await evalValue(localApp, "document.querySelector('.bid-level').disabled && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
 

@@ -78,101 +78,60 @@ function CardBack({ pattern = 'diamonds' }) {
   return <div className={`card-back ${pattern}`} />;
 }
 
-function TopBar({ tools, round, phase, matchHands, handsWon, multiplayer, playMode, mySeat }) {
-  const phaseLabel = phase === 'dealing' ? 'Dealing' : phase === 'bidding' ? 'Bidding' : phase === 'chooseTrump' ? 'Trump' : phase === 'reveal' ? 'Contract' : phase === 'kitty' ? 'Discard' : phase === 'play' ? 'In play' : phase === 'matchEnd' ? 'Match end' : 'Round end';
-  const myTeam = TEAM[mySeat || 'S'];
-  const oppTeam = opponentTeam(myTeam);
+function TopBar({ state, tools }) {
+  const menu = React.useRef(null);
+  const { round, matchHands, handsWon, teamScore, multiplayer, isRemoteClient,
+    contract, mySeat, seatName, teamA_tricks, teamB_tricks, phase } = state;
+  const us = TEAM[mySeat];
+  const them = opponentTeam(us);
+  const tricks = { A: teamA_tricks, B: teamB_tricks };
   return (
-    <div className="topbar">
-      <div className="brand">
-        <Crest />
-        <span>Trumps</span>
-        <small>4 players</small>
-      </div>
-      <div className="topbar-meta">
-        {playMode === 'host' ? (
-          <OnlineRoomControl multiplayer={multiplayer} />
+    <header className="topbar">
+      <div className="brand"><Crest /><span>Trumps</span></div>
+      <div className="table-progress">
+        {phase === 'play' ? (
+          <>
+            <strong>{contract.suit} {contract.mode === 'low' ? 'Low' : 'High'}</strong>
+            <span>{contract.team === us ? 'Us' : 'Them'} {tricks[contract.team]} / {contract.level + 5} tricks</span>
+          </>
         ) : (
-          <span className="local-room"><span className="pip offline" />Local bots</span>
+          <><span>Hand {round}</span><span>Us {handsWon[us]} – {handsWon[them]} Them</span></>
         )}
-        <span>Hand {round} • {phaseLabel}</span>
-        <span>Best of {matchHands}: {handsWon[myTeam]}-{handsWon[oppTeam]}</span>
       </div>
-      {tools}
-    </div>
+      <div className="table-tools">
+        <button className="open-menu" aria-haspopup="dialog" onClick={() => menu.current.showModal()}>Table ☰</button>
+        <dialog ref={menu} className="table-menu" aria-labelledby="table-title">
+          <form method="dialog"><button>Close</button></form>
+          <h2 id="table-title">{isRemoteClient ? 'Room ' + multiplayer.room.code : 'Solo game'}</h2>
+          <p>Hand {round} · Best of {matchHands}</p>
+          <table>
+            <thead><tr><th>Team</th><th>Hands</th><th>Tricks</th><th>Points</th></tr></thead>
+            <tbody>{[us, them].map(team => (
+              <tr key={team}>
+                <th>{team === us ? 'Us' : 'Them'}<small>{teamLabel(team, seatName)}</small></th>
+                <td>{handsWon[team]}</td><td>{tricks[team]}</td><td>{teamScore[team]}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+          {contract && <p>{seatName(contract.declarer)} bid {contract.level} {contract.mode}
+            {contract.suit && ' · ' + SUIT_NAMES[contract.suit] + ' are trump'}</p>}
+          {tools}
+          {isRemoteClient && <SeatCode session={multiplayer} />}
+          <a href="/" onClick={event => {
+            if (!isRemoteClient && phase !== 'matchEnd' && !window.confirm('End this solo game?')) event.preventDefault();
+          }}>{isRemoteClient ? 'Leave table' : 'Return home'}</a>
+        </dialog>
+      </div>
+    </header>
   );
 }
 
-function OnlineRoomControl({ multiplayer }) {
-  const [roomCode, setRoomCode] = useState('');
-  const room = multiplayer.room;
-  const statusLabel = room ? `Room ${room.code}` : multiplayer.status === 'connected' ? 'Online' : 'Local';
-  const seatLabel = multiplayer.seat ? `Seat ${multiplayer.seat}` : '';
-
-  return (
-    <div className="online-room">
-      <span className={`pip ${multiplayer.status === 'offline' ? 'offline' : ''}`} />
-      <span className="online-status">
-        <b>{statusLabel}</b>
-        {seatLabel && <em>{seatLabel}</em>}
-      </span>
-      {!room && (
-        <>
-          <button className="online-btn" type="button" onClick={multiplayer.createRoom}>Host</button>
-          <input
-            value={roomCode}
-            onChange={e => setRoomCode(e.target.value.toUpperCase())}
-            onKeyDown={e => { if (e.key === 'Enter') multiplayer.joinRoom(roomCode); }}
-            placeholder="Code"
-            aria-label="Room code"
-          />
-          <button className="online-btn" type="button" onClick={() => multiplayer.joinRoom(roomCode)}>Join</button>
-        </>
-      )}
-      {multiplayer.error && <span className="online-error">{multiplayer.error}</span>}
-    </div>
-  );
-}
-
-function CenterBadge({ phase, trump, contract, currentHigh }) {
-  if (phase === 'dealing') {
-    return (
-      <div className="center-disc bidding">
-        <div className="label">Dealer</div>
-        <div className="cd-text">Dealing</div>
-      </div>
-    );
-  }
-  if (phase === 'bidding') {
-    if (!currentHigh) {
-      return (
-        <div className="center-disc bidding">
-          <div className="label">Auction</div>
-          <div className="cd-text">Open</div>
-        </div>
-      );
-    }
-    return (
-      <div className="center-disc bidding">
-        <div className="label">High bid</div>
-        <div className="cd-bid">
-          <span className="cd-level">{currentHigh.level}</span>
-          <span className="cd-mode">{currentHigh.mode === 'low' ? 'Low' : 'High'}</span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-}
-
-function Seat({ pos, name, active, dealer, tricks, lastBid, showBid }) {
+function Seat({ pos, name, active, dealer }) {
   return (
     <div className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
       <div className="player-name">
         <span>{name}</span>
         {dealer && <small title="Dealer">D</small>}
-        {showBid ? lastBid && <span>{lastBid.pass ? 'Pass' : lastBid.level + (lastBid.mode === 'low' ? 'L' : 'H')}</span>
-          : <span title="Tricks won">{tricks}</span>}
       </div>
     </div>
   );
@@ -345,17 +304,17 @@ function DealingAnimation({ dealer, pattern, perspectiveSeat = 'S' }) {
 
 function GameTable({ state, tweaks, tools }) {
   const {
-    multiplayer, playMode, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, trump, contract, bids,
-    bidTurn, trickPlays, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands,
-    round, toast, dealer, currentHigh, hand, isMyTurn, legalIds, teamA_tricks,
-    teamB_tricks, showHands, activeSeat, firstBidderPreview, seatName, viewSeats, viewPos,
-    startMatch, handleMatchHandsChange, onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
+    multiplayer, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, contract, bids,
+    bidTurn, trickPlays, collecting, collectingSeat, turn, matchHands, toast, dealer,
+    currentHigh, hand, isMyTurn, legalIds, showHands, activeSeat, firstBidderPreview, seatName, viewSeats, viewPos,
+    startMatch, onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   } = state;
 
   return (
     <div className={isRemoteClient ? "app remote-table" : "app"}>
-      <TopBar tools={tools} round={round} phase={phase} matchHands={matchHands} handsWon={handsWon} multiplayer={multiplayer} playMode={playMode} mySeat={mySeat} />
+      <TopBar tools={tools} state={state} />
       {isRemoteClient && <div className="room-controls">
+        {multiplayer.error && <span role="alert">{multiplayer.error}</span>}
         {Object.entries(multiplayer.room.seats).map(([seat, player]) => player && !player.connected && (
           <span key={seat} role="status">
             {player.name} · {player.awaitingReturn ? 'Disconnected. Bot after 30s.' : 'Bot playing'}
@@ -364,26 +323,8 @@ function GameTable({ state, tweaks, tools }) {
             )}
           </span>
         ))}
-        <SeatCode session={multiplayer} />
-        <a href="/">Leave table</a>
       </div>}
       <div className="stage">
-        <div className="felt"><div className="felt-disc" /></div>
-
-        <Hud trump={trump} round={round} turn={turn} contract={contract} phase={phase} seatName={seatName} />
-        <ScoreCard
-          teamA_tricks={teamA_tricks}
-          teamB_tricks={teamB_tricks}
-          teamScore={teamScore}
-          handsWon={handsWon}
-          matchHands={matchHands}
-          onMatchHandsChange={isRemoteClient ? null : handleMatchHandsChange}
-          dealer={dealer}
-          contract={contract}
-          mySeat={mySeat}
-          seatName={seatName}
-        />
-
         {showHands && (
           <>
             {viewSeats.west !== mySeat && <OppHand pos="west" count={hands[viewSeats.west].length} pattern={tweaks.cardBack} />}
@@ -394,13 +335,8 @@ function GameTable({ state, tweaks, tools }) {
 
         {Object.entries(viewSeats).map(([position, seat]) => (
           <Seat key={seat} pos={position} name={seat === mySeat ? 'You' : seatName(seat)}
-            active={activeSeat === seat} dealer={dealer === seat} tricks={tricksWon[seat]}
-            lastBid={lastBidFor(bids, seat)} showBid={phase === 'bidding'} />
+            active={activeSeat === seat} dealer={dealer === seat} />
         ))}
-
-        <div className="table-center">
-          <CenterBadge phase={phase} trump={trump} contract={contract} currentHigh={currentHigh} />
-        </div>
 
         {phase === 'dealing' && <DealingAnimation dealer={dealer} pattern={tweaks.cardBack} perspectiveSeat={mySeat} />}
 
@@ -436,7 +372,6 @@ function GameTable({ state, tweaks, tools }) {
 
         {/* Kitty display. The first bidder may preview it before choosing trump if they win the auction. */}
         {phase !== 'roundEnd' && phase !== 'dealing' && kitty.length > 0 && (
-          phase === 'bidding' ||
           phase === 'reveal' ||
           (phase === 'chooseTrump' && firstBidderPreview && contract?.declarer === mySeat) ||
           (phase === 'kitty' && contract?.declarer !== mySeat)
@@ -446,7 +381,6 @@ function GameTable({ state, tweaks, tools }) {
             faceUp={phase === 'chooseTrump' && firstBidderPreview && contract?.declarer === mySeat}
             pattern={tweaks.cardBack}
             label={
-              phase === 'bidding' ? 'Kitty' :
               phase === 'chooseTrump' ? 'Kitty preview' :
               phase === 'kitty' ? `${seatName(contract.declarer)}'s kitty` :
               'Kitty'

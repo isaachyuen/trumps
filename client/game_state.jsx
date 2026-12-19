@@ -45,13 +45,6 @@ function pos(nextSeat, perspectiveSeat = 'S') {
   return 'south';
 }
 
-function lastBidFor(bids, nextSeat) {
-  for (let i = bids.length - 1; i >= 0; i--) if (bids[i].seat === nextSeat) return bids[i];
-  return null;
-}
-
-
-
 const EMPTY_GAME_STATE = {
   phase: 'dealing',
   hands: null,
@@ -176,13 +169,13 @@ function useGameState() {
     setLocalState(createLocalMatch(handsToPlay, playerName));
   }, [matchHands, playMode, multiplayer.startMatch, createLocalMatch, playerName]);
 
-  const startLocalGame = useCallback((name) => {
+  const startLocalGame = useCallback((name, length = 3) => {
     const cleanName = cleanPlayerName(name);
     setPlayerName(cleanName);
     setMultiplayerRole(null);
     setPlayMode('local');
     setKittyDiscards([]);
-    setLocalState(createLocalMatch(3, cleanName));
+    setLocalState(createLocalMatch(length, cleanName));
   }, [createLocalMatch]);
 
   const startHostedGame = useCallback((name) => {
@@ -278,11 +271,6 @@ function useGameState() {
   const firstBidder = NEXT[dealer];
   const firstBidderPreview = phase === 'chooseTrump' && contract?.declarer === firstBidder;
 
-  const handleMatchHandsChange = (handsToPlay) => {
-    if (isRemoteClient) return;
-    if (handsToPlay !== matchHands && window.confirm('Restart this match as best of ' + handsToPlay + '?')) startMatch(handsToPlay);
-  };
-
   const viewSeats = seatsFromPerspective(mySeat);
   const viewPos = seat => pos(seat, mySeat);
 
@@ -293,13 +281,13 @@ function useGameState() {
     toast, turnStart, dealer, dealerDraw, firstDealer, nextDealerByTeam, nextRoundDealer,
     currentHigh, lowSortActive, hand, isMyTurn, legalIds, teamA_tricks, teamB_tricks, showHands,
     activeSeat, firstBidder, firstBidderPreview, seatName: getSeatName, viewSeats, viewPos,
-    startLocalGame, startHostedGame, joinHostedGame, startMatch, handleMatchHandsChange,
+    startLocalGame, startHostedGame, joinHostedGame, startMatch,
     onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   };
 }
 
 Object.assign(window, {
-  SEATS, TEAM, teamLabel, opponentTeam, seatsFromPerspective, pos, lastBidFor,
+  SEATS, TEAM, teamLabel, opponentTeam, seatsFromPerspective, pos,
   useGameState,
 });
 

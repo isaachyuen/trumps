@@ -122,11 +122,13 @@ function SeatCode({ session }) {
 
 function GameScreen({ game, tweaks }) {
   const tools = useTableTools(game);
+  const [length, setLength] = useState(3);
   if (!game.playMode || (game.multiplayer.error && !game.multiplayer.room && game.playMode === "host")) {
     return (
       <div className="app start-app">
         <StartScreen tools={tools}
-          onStartLocal={game.startLocalGame}
+          length={length} setLength={setLength}
+          onStartLocal={name => game.startLocalGame(name, length)}
           onHostGame={game.startHostedGame}
           onJoinGame={game.joinHostedGame}
           savedRoom={game.multiplayer.savedRoom}
@@ -162,7 +164,7 @@ function GameScreen({ game, tweaks }) {
           isHost={game.multiplayerRole === 'host'}
           error={game.multiplayer.error}
           onChooseSeat={game.multiplayer.chooseSeat}
-          onStart={() => game.startMatch(game.matchHands)}
+          length={length} onStart={() => game.startMatch(length)}
         />
       </div>
     );
@@ -214,7 +216,17 @@ function AceFan() {
   );
 }
 
-function StartScreen({ tools, savedRoom, onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
+function MatchLength({ value, onChange }) {
+  return (
+    <label className="match-length">Best of
+      <select value={value} onChange={e => onChange(Number(e.target.value))}>
+        {[3, 5, 7].map(count => <option key={count} value={count}>{count} hands</option>)}
+      </select>
+    </label>
+  );
+}
+
+function StartScreen({ length, setLength, tools, savedRoom, onStartLocal, onHostGame, onJoinGame, multiplayerError }) {
   const [name, setName] = useState(() => window.localStorage.getItem('trumps_player_name') || randomPlayerName());
   const [roomCode, setRoomCode] = useState('');
   const canJoin = roomCode.trim().length === 5;
@@ -259,6 +271,7 @@ function StartScreen({ tools, savedRoom, onStartLocal, onHostGame, onJoinGame, m
               </button>
             </div>
           </div>
+          <MatchLength value={length} onChange={setLength} />
           <div className="start-actions">
             <button className="start-choice" type="button" onClick={() => onStartLocal(rememberName())}>
               <span>Play Solo</span>
@@ -308,7 +321,7 @@ function StartScreen({ tools, savedRoom, onStartLocal, onHostGame, onJoinGame, m
   );
 }
 
-function LobbyScreen({ tools, session, room, seat, isHost, error, onChooseSeat, onStart }) {
+function LobbyScreen({ length, tools, session, room, seat, isHost, error, onChooseSeat, onStart }) {
   const roomCode = room?.code || '...';
   const needsSeat = !seat;
   const hasWaitingPlayers = Boolean(room?.waiting?.length);
@@ -338,7 +351,7 @@ function LobbyScreen({ tools, session, room, seat, isHost, error, onChooseSeat, 
           })}
         </div>
         {isHost && <button className="lobby-start" type="button" onClick={onStart}
-          disabled={!room || !seat || hasWaitingPlayers}>Start Match</button>}
+          disabled={!room || !seat || hasWaitingPlayers}>Start Match · Best of {length}</button>}
         {error && <div role="alert" className="start-error">{error}</div>}
         {tools}
         <SeatCode session={session} />
