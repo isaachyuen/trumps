@@ -137,6 +137,35 @@ function testSeatHandoff() {
   assert.strictEqual(engine.setHumanSeats(state, others).pendingTimer.type, 'bot_play');
 }
 
+function testBotDecisions() {
+  const deck = engine.buildDeck();
+  const [spades, hearts, , clubs] = engine.SUITS;
+  const card = (suit, rank) => deck.find(c => c.suit === suit && c.rank === rank);
+  const partner = { seat: 'N', level: 3, mode: 'low' };
+  assert.ok(engine.botBid(deck.slice(0, 12), partner, partner).pass);
+
+  const state = engine.createMatch({ rng: seededRandom(22) });
+  const combined = deck.filter(c => c.suit === hearts || (c.suit === clubs && ['2', '3', '4'].includes(c.rank)));
+  const after = runScheduled({
+    ...state, phase: 'kitty', trump: clubs,
+    contract: { mode: 'low', declarer: 'S', level: 3, team: 'A' },
+    hands: { ...state.hands, S: combined.slice(0, 12) },
+    kitty: combined.slice(12), pendingTimer: { type: 'bot_kitty' },
+  }, 100);
+  assert.ok(after.hands.S.includes(card(hearts, '2')));
+  assert.ok(!after.hands.S.includes(card(hearts, 'K')));
+  const lead = engine.botPlay('S', [card(hearts, 'A'), card(clubs, 'A')], [], spades, false,
+    { voids: { W: { [hearts]: true } } });
+  assert.strictEqual(lead.suit, clubs);
+
+  const play = engine.botPlay('W', [card(spades, '4'), card(clubs, '3')],
+    [{ seat: 'S', card: card(hearts, 'K') }], spades, false, {
+      contract: { team: 'A', level: 4 }, tricksWon: { W: 1, E: 1, S: 4, N: 4 },
+    });
+  assert.strictEqual(play.suit, spades, 'defenders must win both remaining tricks');
+}
+
+testBotDecisions();
 testSeatHandoff();
 testDealAndProjectionPrivacy();
 testValidatedCommands();
