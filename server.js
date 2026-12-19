@@ -116,6 +116,7 @@ function broadcastRoom(room) {
         room: snapshot,
         seat: player.seat,
         token: player.token,
+        recoveryCode: player.seat ? player.recoveryCode : undefined,
         isHost: player.token === room.hostToken,
       });
     }
@@ -200,14 +201,27 @@ function updateSeatControl(room, reconnecting = false) {
 
 function joinRoom(ws, room, payload) {
   const reconnectToken = String(payload.token || '');
-  const reconnect = roomPlayers(room).find(player => player.token === reconnectToken);
+  const transfer = payload.recoveryCode !== undefined;
+  const reconnect = roomPlayers(room).find(player => transfer
+    ? player.seat && player.recoveryCode === payload.recoveryCode
+    : player.token === reconnectToken);
+  if (transfer && !reconnect) {
+    send(ws, protocol.serverEvents.ERROR, { message: 'Invalid or already used seat code.' });
+    return;
+  }
   if (reconnect) {
     cancelRoomCleanup(room);
     clearTimeout(reconnect.graceTimer);
     reconnect.graceTimer = null;
+    if (transfer) {
+      const wasHost = room.hostToken === reconnect.token;
+      reconnect.token = randomUUID();
+      reconnect.recoveryCode = randomUUID();
+      if (wasHost) room.hostToken = reconnect.token;
+    }
     const previous = reconnect.socket;
     reconnect.socket = ws;
-    if (previous && previous !== ws) previous.close();
+    if (previous && previous !== ws) previous.close(4001, transfer ? 'Seat transferred' : 'Seat resumed');
     reconnect.connected = true;
     ws.player = reconnect;
     ws.room = room;
@@ -217,7 +231,7 @@ function joinRoom(ws, room, payload) {
   }
 
   if (room.gameState || payload.resumeOnly) {
-    send(ws, protocol.serverEvents.ERROR, { message: 'No saved seat for this room. Rejoin from the original browser.', expired: true });
+    send(ws, protocol.serverEvents.ERROR, { message: 'No saved seat for this room. Use your private seat code or the original browser.', expired: true });
     return;
   }
   if (roomPlayers(room).length >= protocol.seats.length) {
@@ -229,7 +243,7 @@ function joinRoom(ws, room, payload) {
     const player = {
       seat: null,
       name: String(payload.name || 'Guest').slice(0, 24),
-      token: randomUUID(),
+      token: randomUUID(), recoveryCode: randomUUID(),
       socket: ws,
       connected: true,
       waiting: true,
@@ -251,7 +265,7 @@ function joinRoom(ws, room, payload) {
   const player = {
     seat,
     name: String(payload.name || `Player ${seat}`).slice(0, 24),
-    token: randomUUID(),
+    token: randomUUID(), recoveryCode: randomUUID(),
     socket: ws,
     connected: true,
   };

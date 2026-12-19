@@ -7,6 +7,7 @@ function useMultiplayerSession() {
   const [error, setError] = React.useState(null);
   const [gameState, setGameState] = React.useState(null);
   const [revision, setRevision] = React.useState(0);
+  const [recoveryCode, setRecoveryCode] = React.useState(null);
   const [savedRoom, setSavedRoom] = React.useState(() => localStorage.getItem('trumps_last_room'));
   const socketRef = React.useRef(null);
   const revisionRef = React.useRef(0);
@@ -23,8 +24,12 @@ function useMultiplayerSession() {
     socketRef.current = socket;
 
     // A socket is playable only after the server acknowledges room membership.
-    socket.addEventListener('close', () => {
+    socket.addEventListener('close', event => {
       if (socketRef.current !== socket) return;
+      if (event.reason === 'Seat transferred') {
+        setError('Seat transferred to another device.');
+        setRecoveryCode(null);
+      }
       setStatus('offline');
       setIsHost(false);
     });
@@ -39,6 +44,7 @@ function useMultiplayerSession() {
       if (message.type === protocol.serverEvents.ROOM_STATE) {
         setStatus('connected');
         setError(null);
+        setRecoveryCode(message.recoveryCode);
         setRoom(message.room);
         setSeat(message.seat);
         setIsHost(Boolean(message.isHost));
@@ -90,7 +96,7 @@ function useMultiplayerSession() {
     });
   }, [protocol, send]);
 
-  const joinRoom = React.useCallback((roomCode, playerName = 'Guest', seat = '', waitForSeat = false, resumeOnly = false) => {
+  const joinRoom = React.useCallback((roomCode, playerName = 'Guest', seat = '', waitForSeat = false, resumeOnly = false, privateCode) => {
     const code = protocol.normalizeRoomCode(roomCode);
     if (!code) return;
     send({
@@ -99,7 +105,8 @@ function useMultiplayerSession() {
       seat,
       waitForSeat,
       name: playerName,
-      token: localStorage.getItem('trumps_seat_' + code),
+      token: privateCode ? undefined : localStorage.getItem('trumps_seat_' + code),
+      recoveryCode: privateCode,
       resumeOnly,
     });
   }, [protocol, send]);
@@ -142,7 +149,7 @@ function useMultiplayerSession() {
   }, [protocol, sendGameCommand]);
 
   return {
-    status, room, seat, isHost, error, gameState, revision, savedRoom,
+    status, room, seat, isHost, error, gameState, revision, savedRoom, recoveryCode,
     reconnect: () => joinRoom(room.code, '', '', true, true),
     useBot: seat => send({ type: protocol.clientEvents.USE_BOT, seat }),
     createRoom, joinRoom, chooseSeat, startMatch, submitBid, chooseTrump, discardKitty, playCard,

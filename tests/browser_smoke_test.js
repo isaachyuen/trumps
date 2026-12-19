@@ -119,6 +119,19 @@ async function main() {
     await click(app, '.lobby-start');
     await waitFor(app, "document.querySelector('.remote-table .hand-card')");
 
+    // localhost and 127.0.0.1 have separate storage. Transfer without the old browser token.
+    await click(app, '.seat-code button');
+    const secret = await evalValue(app, "document.querySelector('.seat-code input').value");
+    const otherDevice = await openPage(debugPort, `http://localhost:${serverPort}/`);
+    await waitFor(otherDevice, "document.querySelector('.recover-seat')");
+    await click(otherDevice, '.recover-seat summary');
+    await fill(otherDevice, 'input[name=secret]', secret);
+    await clickButtonByText(otherDevice, 'Take seat');
+    await waitFor(otherDevice, "document.querySelector('.remote-table .hand-card')");
+    await waitFor(app, "document.body.innerText.includes('Seat transferred')");
+    assert.notStrictEqual(await evalValue(otherDevice, "document.querySelector('.seat-code input').value"), secret);
+    await click(app, '.lobby-start');
+    await waitFor(app, "document.body.innerText.includes('No saved seat')");
     const localApp = await openPage(debugPort, `http://127.0.0.1:${serverPort}/index.html`);
     await waitFor(localApp, `document.querySelector('#start-title')?.textContent === 'Trumps'`);
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -245,7 +258,7 @@ async function main() {
     await sendClient(uiTransferOwner, { type: 'join_room', roomCode: uiTransferCode, token: uiOwnerToken });
     await waitFor(uiTransferOwner, "window.smoke.latest('game_state')");
     await evalValue(uiTransferOwner, 'window.smoke.ws.close()');
-    await waitFor(transferGuestApp, "document.querySelector('.room-controls button')");
+    await waitFor(transferGuestApp, "document.querySelector('.room-controls span button')");
     await clickButtonByText(transferGuestApp, 'Continue with bot');
     await waitFor(transferGuestApp, "document.querySelector('.room-controls').textContent.includes('Bot playing')");
     await initClient(uiTransferOwner, serverPort);
@@ -347,10 +360,21 @@ async function main() {
     await sendClient(hostPage, { type: 'use_bot', seat: bidder });
     await waitFor(observer, "window.smoke.latest('game_state')?.state.bids.length === 1");
 
+    const secretKey = await evalValue(seatClients[bidder], "window.smoke.latest('room_state').recoveryCode");
+    await sendClient(fifth, { ...join, recoveryCode: 'invalid' });
+    await waitFor(fifth, "window.smoke.latest('error')?.message.includes('Invalid or already used')");
+    await sendClient(fifth, join);
+    await waitFor(fifth, "window.smoke.latest('error')?.message.includes('No saved seat')");
     await initClient(seatClients[bidder], serverPort);
     await sendClient(seatClients[bidder], { ...join, token, resumeOnly: true });
     await waitFor(seatClients[bidder], `window.smoke.latest('game_state')?.state.bids[0].seat === '${bidder}' &&
       window.smoke.latest('room_state').seat === '${bidder}'`);
+    await sendClient(fifth, { ...join, recoveryCode: secretKey });
+    await waitFor(fifth, "window.smoke.latest('game_state')?.state.bids.length === 1");
+    await waitFor(seatClients[bidder], 'window.smoke.ws.readyState === WebSocket.CLOSED');
+    await initClient(seatClients[bidder], serverPort);
+    await sendClient(seatClients[bidder], { ...join, recoveryCode: secretKey });
+    await waitFor(seatClients[bidder], "window.smoke.latest('error')?.message.includes('Invalid or already used')");
     console.log(`browser smoke ok: room ${roomCode}, phase ${progressed.state.phase}, revision ${progressed.revision}`);
   } finally {
     await closeBrowser(browser);

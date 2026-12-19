@@ -1988,3 +1988,12 @@ body { background: var(--bg); color: var(--ink); }
 .room-controls { background:#072b24; color:#fff6df; display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:4px 12px; font-size:13px; }
 .room-controls button { margin-left:8px; padding:7px; background:#f3d599; color:#103629; border:0; border-radius:5px; cursor:pointer; }
 .room-controls a { color:#f3d599; margin-left:auto; padding:4px; }
+
+.recover-seat { text-align:center; margin-top:10px; font-size:14px; }
+.recover-seat summary { cursor:pointer; color:#f3dbab; padding:6px 0; }
+.seat-code dialog input { width:100%; color:#123b30; background:white; border:1px solid #42695b; padding:12px; font:14px monospace; }
+.room-controls .seat-code button { margin:0; min-height:30px; }
+
+.code-row { display:flex; gap:8px; }
+.seat-code .code-row input { min-width:0; }
+.seat-code .code-row button { background:#123b30; color:#fff6df; padding:8px 12px; border-radius:6px; cursor:pointer; }

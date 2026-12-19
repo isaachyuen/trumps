@@ -193,12 +193,12 @@ function useGameState() {
     multiplayer.createRoom(cleanName);
   }, [multiplayer.createRoom]);
 
-  const joinHostedGame = useCallback((roomCode, name, resumeOnly = false) => {
+  const joinHostedGame = useCallback((roomCode, name, resumeOnly = false, privateCode) => {
     const cleanName = cleanPlayerName(name);
     setPlayerName(cleanName);
     setMultiplayerRole('join');
     setPlayMode('host');
-    multiplayer.joinRoom(roomCode, cleanName, '', true, resumeOnly);
+    multiplayer.joinRoom(roomCode, cleanName, '', true, resumeOnly, privateCode);
   }, [multiplayer.joinRoom]);
 
   const applyLocalCommand = useCallback((command) => {
