@@ -114,6 +114,13 @@ async function main() {
       document.querySelector('.center-disc.bidding')?.textContent?.includes('Auction')
     `);
 
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+    await waitFor(localApp, `document.querySelectorAll('.hand-card').length === 12 &&
+      [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
+      document.querySelector('.hud').getBoundingClientRect().right < document.querySelector('.score-card').getBoundingClientRect().left`);
+    await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
+    assert.ok(await evalValue(localApp, "document.querySelector('.bid-level').disabled && document.querySelector('.bid-submit').textContent !== 'Bid 1 High'"));
+
     const transferOwner = await openPage(debugPort, 'about:blank');
     const transferGuest = await openPage(debugPort, 'about:blank');
     await initClient(transferOwner, serverPort);

@@ -184,7 +184,7 @@ function Seat({ pos, name, initial, you, active, dealer, tricks, turnTime, lastB
         {showBid ? (
           <span className="bid-tag">{lastBid ? (lastBid.pass ? 'Pass' : `${lastBid.level}${lastBid.mode === 'low' ? 'L' : 'H'}`) : '—'}</span>
         ) : (
-          <span className="tricks"><b>{tricks}</b>/13</span>
+          <span className="tricks"><b>{tricks}</b>/12</span>
         )}
       </div>
     </div>
@@ -225,17 +225,14 @@ function OppHand({ pos, count, pattern }) {
 
 function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
   const total = hand.length;
-  const cardWidth = 80;
-  const fanStep = total <= 4 ? 28 : total <= 7 ? 32 : 36;
-  const containerWidth = Math.min(700, cardWidth + Math.max(0, total - 1) * fanStep);
-  const overlap = total > 1 ? (containerWidth - cardWidth) / (total - 1) : 0;
+  const spread = Math.max(0, total - 1) * 36;
 
   return (
-    <div className="player-hand" style={{ width: containerWidth }}>
+    <div className="player-hand" style={{ width: 'min(calc(100vw - 24px), calc(var(--card-w) + ' + spread + 'px))' }}>
       {hand.map((card, i) => {
         const center = (total - 1) / 2;
         const offset = i - center;
-        const x = i * overlap;
+        const fraction = i / Math.max(1, total - 1);
         const fanProgress = center > 0 ? offset / center : 0;
         const edge = Math.abs(fanProgress);
         const arc = 1 - edge;
@@ -262,9 +259,9 @@ function PlayerHand({ hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards
               ${isDiscarding ? 'kitty-selected' : ''}
               ${isFromKitty ? 'kitty-fresh' : ''}`}
             style={{
-              left: `calc(50% - ${containerWidth/2}px)`,
+              left: 0,
               zIndex: i,
-              '--fan-x': `${x}px`,
+              '--fan-x': `calc((min(100vw - 24px - var(--card-w), ${spread}px)) * ${fraction})`,
               '--fan-y': `${lift}px`,
               '--fan-angle': `${angle}deg`,
               '--discard-lift': isDiscarding ? '-28px' : '0px',
