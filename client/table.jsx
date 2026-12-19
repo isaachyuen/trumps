@@ -406,7 +406,7 @@ function GameTable({ state, tweaks, tools }) {
         )}
 
         {/* Bidding panel for human */}
-        {phase === 'bidding' && (
+        {phase === 'bidding' && bidTurn && (
           <BiddingPanel
             bidder={seatName(bidTurn)} myTurn={bidTurn === mySeat}
             currentHigh={currentHigh}

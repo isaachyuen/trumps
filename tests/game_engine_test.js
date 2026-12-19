@@ -65,6 +65,23 @@ function testValidatedCommands() {
   assert.strictEqual(accepted.state.bids.length, 1);
 }
 
+function testAllPassRedeal() {
+  const rng = seededRandom(8);
+  let state = engine.createMatch({ humanSeats: engine.SEATS, rng, now: 1000 });
+  state = runScheduled(state, state.pendingTimer.dueAt, rng);
+  const opener = state.bidTurn;
+  const pass = { type: 'submit_bid', bid: { pass: true } };
+  for (let i = 0; i < 4; i++) state = engine.applyCommand(state, state.bidTurn, pass).state;
+  assert.strictEqual(state.bidTurn, null);
+  assert.strictEqual(state.pendingTimer.type, 'redeal');
+  assert.match(engine.applyCommand(state, opener, pass).error, /not your turn/i);
+  const fresh = runScheduled(state, state.pendingTimer.dueAt, rng);
+  assert.strictEqual(fresh.phase, 'dealing');
+  assert.strictEqual(fresh.bidTurn, opener);
+  assert.strictEqual(fresh.bids.length, 0);
+  assert.strictEqual(fresh.round, state.round);
+}
+
 function testFollowingSuitValidation() {
   const leadCard = { suit: '\u2665', rank: 'A', id: 'A\u2665' };
   const followCard = { suit: '\u2665', rank: '2', id: '2\u2665' };
@@ -169,6 +186,7 @@ testBotDecisions();
 testSeatHandoff();
 testDealAndProjectionPrivacy();
 testValidatedCommands();
+testAllPassRedeal();
 testFollowingSuitValidation();
 testBotOnlyMatchCompletes();
 console.log('game engine tests ok');
