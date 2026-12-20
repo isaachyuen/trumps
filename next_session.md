@@ -2,6 +2,12 @@
 
 ## Latest playtest handoff
 
+### Latest changes
+
+- The winning bid level stays beside trump. The three-second reveal shows the winning bid and any closing pass. Caller stays at the seat.
+- Seat colors follow the viewer’s positions in the bid panel and name badges. North is violet, East coral, South gold and West blue.
+- The stack uses the table card width and sits in front of the dealer, offset toward their left hand. Verified all 48 starting centers against all four dealer positions at 2030 × 1208. Check the motion on a real phone next.
+
 - Last report was East passing after North dealt on an older-looking tab. Local port 8001 serves the updated engine. Fresh solo games use the mandatory bot opener from #29. Seed 1 covers East opening 3 Low after North deals. Humans can still pass.
 - The 2030 × 1208 window is below 1.9:1. Large desktops from 1500 × 900 now also get the larger face-down hands and centered layout. Browser checks cover the reported size. No further Ponytail pass requested this session.
 

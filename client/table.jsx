@@ -115,7 +115,7 @@ function TopBar({ state, tools }) {
           <>
             <strong>
               <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
-              {contract.mode === 'low' ? 'Low' : 'High'}
+              {contract.level} {contract.mode === 'low' ? 'Low' : 'High'}
             </strong>
             <span className="trick-totals">
               <span className="unit">Tricks · </span>
@@ -176,7 +176,7 @@ function TopBar({ state, tools }) {
 
 function Seat({ pos, name, active, dealer, caller }) {
   return (
-    <div className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
+    <div data-position={pos} className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
       <div className="player-name">
         <span>{name}</span>
         {caller && <b className="caller">Caller</b>}
@@ -309,6 +309,7 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
     if (reduced.matches || !source.animate) return;
     const stage = source.closest('.stage');
     const origin = source.getBoundingClientRect();
+    const deckAngle = parseFloat(getComputedStyle(source).rotate);
     const order = ['south', 'west', 'north', 'east'];
     const duration = window.TrumpsGameEngine.DELAYS.deal;
     const flights = [];
@@ -327,21 +328,27 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
         const rect = card.getBoundingClientRect();
         const dx = origin.left + origin.width / 2 - rect.left - rect.width / 2;
         const dy = origin.top + origin.height / 2 - rect.top - rect.height / 2;
-        return { card, first, i, rotation, scale: origin.width / (card.offsetWidth * scale),
+        const target = south ? new DOMMatrix(getComputedStyle(card).transform) : new DOMMatrix();
+        return { card, first, i, rotation, target, scale: source.offsetWidth / (card.offsetWidth * scale),
           x: inverse.a * dx + inverse.c * dy, y: inverse.b * dx + inverse.d * dy };
       });
     });
-    for (const { card, first, i, rotation, scale, x, y } of cards) {
+    for (const { card, first, i, rotation, target, scale, x, y } of cards) {
       // Deal four circuits of three-card packets with a small stagger inside each packet.
       const packet = Math.floor(i / 3) * 4 + first;
       const delay = 60 + packet * (duration - 640) / 15 + (i % 3) * 18 - elapsed;
       if (delay <= -260) continue;
       const twist = first % 2 ? 9 : -9;
+      // Rotate around the flying card's center, not the center of the whole fan.
+      const end = Math.atan2(target.b, target.a) * 180 / Math.PI;
+      const start = deckAngle - rotation;
+      const frame = (dx, dy, angle, size) =>
+        `translate(${target.e + dx}px, ${target.f + dy}px) rotate(${angle}deg) scale(${size})`;
       flights.push(card.animate([
-        { translate: x + 'px ' + y + 'px', scale, rotate: -rotation + 'deg', opacity: 0 },
+        { transform: frame(x, y, start, scale), opacity: 0 },
         { opacity: 1, offset: .06 },
-        { translate: x * .35 + 'px ' + (y * .35 - 14) + 'px', scale: (scale + 1) / 2, rotate: (-rotation * .35 + twist) + 'deg', offset: .52 },
-        { translate: '0px 0px', scale: 1, rotate: '0deg', opacity: 1 }
+        { transform: frame(x * .35, y * .35 - 14, start * .35 + end * .65 + twist, (scale + 1) / 2), offset: .52 },
+        { transform: frame(0, 0, end, 1), opacity: 1 }
       ], { delay, duration: 260, easing: 'cubic-bezier(.22,.58,.34,1)', fill: 'backwards' }));
     }
     const finish = () => flights.forEach(flight => flight.cancel());
@@ -513,7 +520,7 @@ function GameTable({ state, tweaks, tools }) {
         {/* Bidding panel for human */}
         {phase === 'bidding' && bidTurn && (
           <BiddingPanel
-            bidder={seatName(bidTurn)} myTurn={bidTurn === mySeat}
+            bidder={bidTurn} viewPos={viewPos} myTurn={bidTurn === mySeat}
             currentHigh={currentHigh}
             onBid={onMyBid}
             bids={bids}
@@ -548,6 +555,7 @@ function GameTable({ state, tweaks, tools }) {
         {/* Contract reveal */}
         {phase === 'reveal' && contract && (
           <div className="trump-reveal" role="status">
+            {bids.at(-1)?.pass && <small>{seatName(bids.at(-1).seat)} passed</small>}
             <span>{contract.declarer === mySeat ? 'You' : seatName(contract.declarer)} bid {contract.level} {contract.mode === 'low' ? 'Low' : 'High'}</span>
             <strong>
               <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} aria-hidden="true">{contract.suit}</b>
