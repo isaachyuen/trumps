@@ -110,6 +110,14 @@ async function main() {
     await click(app, '.lobby-start');
     await waitFor(app, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
 
+    await waitFor(app, `(() => {
+      const dealer = document.querySelector('.seat:has([title="Dealer"])')?.dataset.position;
+      const deck = document.querySelector('.dealing-animation.from-' + dealer);
+      const seats = [...document.querySelectorAll('.seat')];
+      return deck && deck.offsetWidth >= 46 &&
+        new Set(seats.map(el => getComputedStyle(el).getPropertyValue('--seat-ink'))).size === 4;
+    })()`);
+
     // Use the saved browser seat from a fresh tab, then reclaim it from the original tab.
     const returning = await openPage(debugPort, `http://127.0.0.1:${serverPort}/`);
     await waitFor(returning, "document.querySelector('.resume-room')");
@@ -248,6 +256,7 @@ async function main() {
     assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
     assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
     assert.strictEqual(await evalValue(localApp, "document.querySelector('.action-bar .caller').textContent"), 'You called');
+    assert.match(await evalValue(localApp, "document.querySelector('.table-progress strong').textContent"), /7 Low/);
     assert.match(await evalValue(localApp, "document.querySelector('.trick-totals').textContent"), /Us 0\/12 .*Them 0/);
     const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
       const r = card.getBoundingClientRect();

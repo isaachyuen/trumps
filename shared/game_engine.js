@@ -14,7 +14,7 @@
   const DELAYS = {
     deal: 2800,
     botBid: 900,
-    reveal: 2200,
+    reveal: 3000,
     botKitty: 1200,
     botPlay: 700,
     collectStart: 1050,
