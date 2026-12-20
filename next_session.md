@@ -1,5 +1,12 @@
 # Trumps Next Session Handoff
 
+## Latest playtest handoff
+
+- Table → Four-color deck defaults on. Clubs are green, diamonds blue, hearts red and spades black. The checkbox restores classic colors and saves locally. Check real-device contrast and side-by-side selection with Isaac.
+- Bid prompt reads “Opening bid”. Desktop fan ends tilt up to 13 degrees. East and West align with the trick center. Hovering a card must never obscure the next rank.
+- The existing playtest tab at http://127.0.0.1:8001/ was left alone. Reload after finishing the hand to pick up client changes. Restart the local Node server when no multiplayer room is active to pick up shared engine changes.
+- Next manual checks are a real phone and a short ultrawide window under 760px tall, where the larger hand stays off for clearance. Keep the UI sparse.
+
 ## Start here
 
 Isaac plays with friends and prioritizes gameplay, aesthetics and honest pushback. Use Ponytail. Keep work orders separate, test each and push and merge each authorized major change before moving on. Refresh this handoff before running low on context.
@@ -77,14 +84,14 @@ dealing -> bidding -> chooseTrump -> reveal -> kitty -> play -> roundEnd/matchEn
 
 Key rules:
 
-- Bidding is one round starting at 3 Low. Four passes trigger a redeal for the same hand.
+- Humans can always pass. Without a standing bid, bots open at 3 Low or higher even with a weak hand. After a bid, bots may pass. Four human passes redeal the same hand.
 - Bids contain a level and High/Low mode. Trump is chosen after the auction.
 - Same-level Low beats High.
 - The contract target is `level + 5` tricks.
 - Trump beats non-trump in both High and Low contracts.
 - The first dealer is selected by high-card draw.
 - After each hand, the dealer comes from the losing team and alternates within that team.
-- If the first bidder wins the auction, that declarer previews the kitty before choosing trump.
+- Opening passes do not count. If the first non-pass bidder wins, only they preview the kitty before choosing trump. The table uses the engine’s kittyRevealed flag.
 - Bot first-bidder declarers evaluate trump using their hand plus the kitty.
 - Match score is displayed from the viewer's perspective.
 
@@ -149,3 +156,6 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 - Collection uses the existing engine timing. The winner stays on top as the four cards gather, then the stack slides toward that seat. Reduced motion skips both flights. Browser tests cover the play origin and stack midpoint. Manual Chromium checks covered all four destinations at 1024 × 720, 320 × 568 and 568 × 320. Try a real phone before adjusting timing further.
 - On touch, tap a playable card or slide across the fan to preview. Lifting after a slide must never play. Tap Play or the same card again to commit, or Cancel to clear. Mouse and keyboard keep direct play. The Play button uses the selected card as the flight origin. Blocked cards are opaque and dimmed so ranks stay legible.
 - Portrait phones up to 600px wide show all 16 discard choices in two rows. Chromium touch checks cover both rows, undo, changing previews, sliding and immediate cancellation. Also checked touch confirmation, repeat taps, following suit, and rotation in portrait and landscape emulation. Verify with a real iPhone and Android phone when available.
+- Desktop hand height scales with viewport height, with a deeper curve and clearance for the bidding and discard controls. Browser tests check 12 and 16 cards at 3440 × 1440.
+- Results say whether you won or lost, followed by the bidding team’s target and actual trick count. Both numbers refer to the partnership.
+- Ultrawide layouts center the seats and bid controls, enlarge the fan and show both teams’ trick totals. Desktop hover lifts without changing stacking order so neighbours stay selectable. Played cards scale with height and clubs use dark green ink.

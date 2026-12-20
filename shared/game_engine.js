@@ -200,7 +200,8 @@
     candidates.sort((left, right) =>
       right.level - left.level || right.score - left.score || (left.mode === 'low' ? -1 : 1));
     const choice = candidates.find(bid => currentBid ? bidGreaterThan(bid, currentBid) : canOpenBid(bid));
-    return choice ? { level: choice.level, mode: choice.mode } : { pass: true };
+    if (choice) return { level: choice.level, mode: choice.mode };
+    return currentBid ? { pass: true } : { level: 3, mode: 'low' };
   }
 
   function botPlay(seat, hand, trick, trump, low = false, context = {}) {
@@ -349,7 +350,8 @@
 
   function resolveBidding(state, now) {
     if (state.bids.length < 4) return state;
-    if (state.bids.every(bid => bid.pass)) {
+    const offers = state.bids.filter(bid => !bid.pass);
+    if (!offers.length) {
       return {
         ...state,
         bidTurn: null,
@@ -357,8 +359,8 @@
         pendingTimer: schedule('redeal', DELAYS.redeal, now, { roundDealer: state.dealer }),
       };
     }
-    const winner = state.bids.filter(bid => !bid.pass).slice(-1)[0];
-    const firstBidder = winner.seat === NEXT[state.dealer];
+    const winner = offers.at(-1);
+    const canPreview = winner.seat === offers[0].seat;
     const contract = {
       level: winner.level,
       mode: winner.mode,
@@ -371,20 +373,20 @@
         ...state,
         contract,
         turn: winner.seat,
-        kittyRevealed: firstBidder,
+        kittyRevealed: canPreview,
         phase: 'chooseTrump',
         pendingTimer: null,
         turnStart: now,
       };
     }
-    const evaluatedHand = firstBidder ? [...state.hands[winner.seat], ...state.kitty] : state.hands[winner.seat];
+    const evaluatedHand = canPreview ? [...state.hands[winner.seat], ...state.kitty] : state.hands[winner.seat];
     const suit = chooseTrumpSuit(evaluatedHand, winner.mode);
     return {
       ...state,
       contract: { ...contract, suit },
       trump: suit,
       turn: winner.seat,
-      kittyRevealed: firstBidder,
+      kittyRevealed: canPreview,
       phase: 'reveal',
       pendingTimer: schedule('reveal', DELAYS.reveal, now),
       turnStart: now,

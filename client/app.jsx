@@ -56,9 +56,9 @@ function useTableTools(game) {
         <h2 id="rules-title">How to play</h2>
         <p>Play with the person opposite you. Together you compete for 12 tricks per hand. A trick is one card from each player.</p>
         <h3>1. Bid once or pass</h3>
-        <p>Start at 3 Low or higher. Your team needs five tricks plus your bid. For example, bid 4 to win at least 9 tricks. Low beats High at the same level.</p>
+        <p>You can pass or open at 3 Low or higher. Bots always bid if nobody has opened. Your team needs five tricks plus your bid. For example, bid 4 to win at least 9 tricks. Low beats High at the same level.</p>
         <h3>2. Choose trump</h3>
-        <p>The winning bidder picks the trump suit, takes the four extra cards (the kitty), then discards four. If the first bidder wins, they can see the kitty before choosing trump.</p>
+        <p>The winning bidder picks the trump suit, takes the four extra cards (the kitty), then discards four. If the first person to bid wins, they see the kitty before choosing trump. Opening passes don’t count.</p>
         <h3>3. Follow suit</h3>
         <p>The bidder leads. Play the same suit if you can. Otherwise play any card. Trump beats other suits. Without trump, the led suit wins.</p>
         <p>High favors higher cards, Low favors lower cards. Aces are strongest in both. The winner leads next.</p>

@@ -32,7 +32,7 @@ function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, cont
 
 function CardLabel({ card }) {
   return (
-    <b className={['♥', '♦'].includes(card.suit) ? 'red' : ''} role="img" aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit]}>
+    <b data-suit={card.suit} className={['♥', '♦'].includes(card.suit) ? 'red' : ''} role="img" aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit]}>
       {card.rank}{card.suit}
     </b>
   );
@@ -85,7 +85,7 @@ function TrumpPicker({ mode, level, preview, onChoose }) {
           const isRed = s === '♥' || s === '♦';
           return (
             <button key={s} type="button" aria-label={SUIT_NAMES[s]} className={isRed ? 'red' : ''} onClick={() => onChoose(s)}>
-              <span>{s}</span>
+              <span data-suit={s}>{s}</span>
               <b>{SUIT_NAMES[s]}</b>
             </button>
           );
@@ -120,7 +120,7 @@ function BiddingPanel({ bidder, myTurn, currentHigh, onBid, bids, seatName }) {
 
       <div className="bid-history">
         {bids.length === 0 ? (
-          <div className="bid-history-empty">Opening bid · 3 Low or higher</div>
+          <div className="bid-history-empty">Opening bid</div>
         ) : bids.map((b, i) => (
           <div key={i} className={`bid-chip ${b.pass ? 'pass' : ''}`}>
             <span className="bc-seat">{seatName(b.seat)}</span>

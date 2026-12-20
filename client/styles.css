@@ -74,7 +74,7 @@ body { background: var(--bg); color: var(--ink); }
   height: 100vh;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  background: var(--bg);
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--felt), white 7%) 0%, var(--felt) 58%, var(--felt-rim) 100%);
   color: var(--ink);
   position: relative;
 }
@@ -163,8 +163,8 @@ body { background: var(--bg); color: var(--ink); }
 .stage {
   position: relative;
   overflow: hidden;
-  background:
-    radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--felt), white 7%) 0%, var(--felt) 58%, var(--felt-rim) 100%);
+  width: min(100%, var(--table-width, 100%));
+  justify-self: center;
 }
 /* ---------- SEATS ---------- */
 .seat {
@@ -274,7 +274,6 @@ body { background: var(--bg); color: var(--ink); }
 .hand-card.preview .card-face { outline:2px solid #ffcf66; }
 @media (hover:hover) and (pointer:fine) {
   .hand-card:enabled:hover {
-    z-index:100 !important;
     translate:0 -14px;
     box-shadow:0 18px 30px -10px rgba(0,0,0,.35);
   }
@@ -316,6 +315,7 @@ body { background: var(--bg); color: var(--ink); }
   text-shadow: 0 0 0 currentColor;
 }
 .card-face.red { color: var(--red); }
+.trick-card .card-face .corner-suit { font-size:calc(var(--card-w) * .29); }
 .card-face.clubs .corner-suit,
 .card-face.clubs .center-suit,
 .card-face.clubs .face-letter::after,
@@ -1037,7 +1037,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .stage .opp-hand.east { right:0; }
 .hand-card { touch-action:manipulation; background:none; padding:0; border:0; color:inherit; font:inherit; border-radius:var(--radius); }
 .hand-card:disabled { cursor:default; }
-.hand-card:focus-visible { z-index:40 !important; outline:3px solid #ffcf66; }
+.hand-card:focus-visible { outline:3px solid #ffcf66; }
 .stage .bidding-panel { max-width:490px; border-radius:10px; }
 .stage .bp-title { font: bold 20px Georgia,serif; }
 .stage .bp-sub { color:var(--ink-2); }
@@ -1071,9 +1071,45 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .confirm-play b { font:bold 21px Georgia,serif; }
 .confirm-play b.red { color:#9d1d27; }
 
-@media (min-width: 901px) and (min-height: 760px) {
-  .player-hand-zone { --card-w:90px; --card-h:126px; }
-  .player-hand-zone { bottom:36px; }
+@media (min-width:901px) and (min-height:680px) {
+  .stage .trick-zone {
+    --card-w:clamp(86px,11.6dvh,166px);
+    --card-h:calc(var(--card-w) * 1.4);
+    width:calc(var(--card-w) * 4);
+    height:calc(var(--card-w) * 3.6);
+  }
+  .stage .seat-west, .stage .seat-east { top:44%; }
+  .stage .opp-hand.west, .stage .opp-hand.east { top:44%; translate:0 -50%; }
+  .stage .opp-hand.west { transform:rotate(90deg); }
+  .stage .opp-hand.east { transform:rotate(-90deg); }
+}
+@media (min-width:901px) and (min-height:760px) {
+  .stage { --hand-rise:clamp(0px, 22dvh - 167px, 220px); }
+  .player-hand-zone {
+    --card-w:90px; --card-h:126px; --fan-depth:2.25;
+    bottom:calc(50px + var(--hand-rise));
+  }
+  .stage .seat-south, .stage[data-phase="play"] .action-bar { bottom:calc(20px + var(--hand-rise)); }
+  .stage .bidding-panel, .stage .trump-picker, .stage .kitty-panel {
+    top:44%; bottom:auto; translate:0 -50%;
+  }
+}
+@media (min-width:1200px) and (min-aspect-ratio:19/10) and (min-height:760px) {
+  .app:not(.start-app) { --table-width:clamp(1050px,125dvh,1620px); }
+  .app .topbar { padding-inline:max(20px, (100vw - var(--table-width)) / 2 + 16px); }
+  .stage {
+    --card-w:clamp(80px,9.6dvh,128px);
+    --card-h:calc(var(--card-w) * 1.4);
+  }
+  .opp-card:not(:first-child) { margin-left:calc(var(--card-w) * -.38); }
+  .stage .player-hand-zone {
+    --card-w:clamp(90px,11dvh,144px);
+    --card-h:calc(var(--card-w) * 1.4);
+    --fan-step:calc(var(--card-w) * .47);
+    --fan-depth:2.5;
+  }
+  .stage .bidding-panel { max-width:540px; }
+  .stage .bid-level, .stage .bid-mode-toggle button, .stage .bid-actions button { min-height:42px; font-size:15px; }
 }
 .card-face { background-color:#fffdf4; }
 .card-face .face-letter { font-family:Georgia,serif; font-style:italic; }
@@ -1195,6 +1231,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .topbar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:6px 20px; background:#082e26; color:#fff7df; border-bottom:1px solid #b5955680; }
 .topbar > .table-tools { justify-self:end; }
 .table-progress { display:flex; align-items:center; gap:14px; font-size:14px; font-variant-numeric:tabular-nums; }
+.trick-totals { white-space:nowrap; }
 .table-progress strong { display:flex; align-items:center; gap:6px; }
 .table-progress strong b { font: bold 25px/1 Georgia,serif; color:#fff7df; }
 .table-progress strong b.red { color:#ff938b; }
@@ -1220,6 +1257,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .table-menu th, .table-menu td { padding:6px 3px; }
   .table-progress strong b { font-size:22px; }
   .table-progress strong { gap:4px; }
+  .trick-totals .unit { display:none; }
 }
 @media (max-height:570px) { .topbar { padding-block:0; } }
 
@@ -1258,3 +1296,9 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .last-trick b { font: bold 22px Georgia,serif; }
 .kitty-preview b.red, .kp-card b.red, .last-trick b.red { color:var(--red); }
 .last-trick small { font-weight:600; font-size:11px; }
+
+.deck-setting { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
+.deck-setting input { width:18px; height:18px; accent-color:#105746; }
+[data-four-colors] .app :is(.card-face.clubs, [data-suit="♣"]) { color:var(--club-ink,#00604e); }
+[data-four-colors] .app :is(.card-face.diamonds, [data-suit="♦"]) { color:var(--diamond-ink,#1756ab); }
+.table-progress, .trump-reveal { --club-ink:#82e8b2; --diamond-ink:#91caff; }

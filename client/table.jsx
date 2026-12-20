@@ -87,8 +87,8 @@ function HandResult({ state }) {
   const won = declaring === (tricks >= needed);
   return (
     <section className="hand-result" role="status">
-      <h2>{won ? 'You won' : 'They won'} the {final ? 'match' : 'hand'}</h2>
-      <p>{declaring ? 'Your team' : 'Their team'} took {tricks} tricks · {needed} needed</p>
+      <h2>{won ? 'You won' : 'You lost'} the {final ? 'match' : 'hand'}</h2>
+      <p><strong>{declaring ? 'Your team' : 'Their team'}</strong> needed {needed} tricks and took {tricks}.</p>
       {!final ? <small>Dealing next hand…</small> : !isRemoteClient || multiplayer.isHost ? (
         <button className="btn btn-primary" onClick={() => startMatch(matchHands)}>Play again</button>
       ) : <small>Waiting for the host to start a rematch</small>}
@@ -98,6 +98,10 @@ function HandResult({ state }) {
 
 function TopBar({ state, tools }) {
   const menu = React.useRef(null);
+  const [fourColors, setFourColors] = useState(() => localStorage.getItem('trumps_four_colors') !== 'false');
+  React.useEffect(() => {
+    document.documentElement.toggleAttribute('data-four-colors', fourColors);
+  }, [fourColors]);
   const { round, matchHands, handsWon, teamScore, multiplayer, isRemoteClient,
     contract, mySeat, seatName, teamA_tricks, teamB_tricks, phase } = state;
   const us = TEAM[mySeat];
@@ -110,10 +114,14 @@ function TopBar({ state, tools }) {
         {phase === 'play' ? (
           <>
             <strong>
-              <b className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
+              <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
               {contract.mode === 'low' ? 'Low' : 'High'}
             </strong>
-            <span>{contract.team === us ? 'Us' : 'Them'} {tricks[contract.team]} / {contract.level + 5} tricks</span>
+            <span className="trick-totals">
+              <span className="unit">Tricks · </span>
+              Us {tricks[us]}{contract.team === us && '/' + (contract.level + 5)}
+              {' · '}Them {tricks[them]}{contract.team === them && '/' + (contract.level + 5)}
+            </span>
           </>
         ) : (
           <><span>Hand {round}</span><span>Us {handsWon[us]} – {handsWon[them]} Them</span></>
@@ -148,6 +156,13 @@ function TopBar({ state, tools }) {
           </table>
           {contract && <p>{seatName(contract.declarer)} bid {contract.level} {contract.mode}
             {contract.suit && ' · ' + SUIT_NAMES[contract.suit] + ' are trump'}</p>}
+          <label className="deck-setting">
+            <input type="checkbox" checked={fourColors} onChange={event => {
+              setFourColors(event.target.checked);
+              localStorage.setItem('trumps_four_colors', String(event.target.checked));
+            }} />
+            Four-color deck
+          </label>
           {tools}
           {isRemoteClient && <SeatCode session={multiplayer} />}
           <a href="/" onClick={event => {
@@ -190,10 +205,10 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
   const dealing = phase === 'dealing';
   const previewCard = isMyTurn && legalIds.includes(preview) && hand.find(card => card.id === preview);
   const total = hand.length;
-  const spread = Math.max(0, total - 1) * 42;
-  const width = 'min(calc(100vw - 44px), calc(var(--card-w) + ' + spread + 'px))';
-  const tilt = Math.min(10, (total - 1) * 1.1);
-  const depth = Math.min(16, spread * Math.tan(tilt * Math.PI / 180) / 4);
+  const gaps = Math.max(0, total - 1);
+  const width = `min(calc(100vw - 44px), calc(var(--card-w) + var(--fan-step, 42px) * ${gaps}))`;
+  const tilt = Math.min(13, gaps * 1.2);
+  const depth = Math.min(16, gaps * 42 * Math.tan(tilt * Math.PI / 180) / 4);
 
   // A slide previews only. Hit-test the middle of the fan even when a card lifts.
   function slide(event) {
@@ -433,7 +448,7 @@ function GameTable({ state, tweaks, tools }) {
   const {
     multiplayer, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, contract, bids,
     bidTurn, trickPlays, collecting, collectingSeat, turn, toast, dealer,
-    currentHigh, hand, isMyTurn, legalIds, showHands, activeSeat, firstBidderPreview, seatName, viewSeats, viewPos,
+    currentHigh, hand, isMyTurn, legalIds, showHands, activeSeat, kittyRevealed, seatName, viewSeats, viewPos,
     onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   } = state;
 
@@ -518,7 +533,7 @@ function GameTable({ state, tweaks, tools }) {
 
         {phase === 'chooseTrump' && contract?.declarer === mySeat && (
           <TrumpPicker
-            preview={firstBidderPreview ? kitty : null}
+            preview={kittyRevealed ? kitty : null}
             mode={contract.mode}
             level={contract.level}
             onChoose={onChooseTrump}
@@ -545,7 +560,7 @@ function GameTable({ state, tweaks, tools }) {
           <div className="trump-reveal" role="status">
             <span>{contract.declarer === mySeat ? 'You' : seatName(contract.declarer)} bid {contract.level} {contract.mode === 'low' ? 'Low' : 'High'}</span>
             <strong>
-              <b className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} aria-hidden="true">{contract.suit}</b>
+              <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} aria-hidden="true">{contract.suit}</b>
               {SUIT_NAMES[contract.suit]} are trump
             </strong>
             <span>{contract.team === TEAM[mySeat] ? 'Your' : 'Their'} team needs {contract.level + 5} tricks</span>

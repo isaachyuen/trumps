@@ -267,8 +267,6 @@ function useGameState() {
     phase === 'chooseTrump' || phase === 'kitty' ? contract?.declarer :
     phase === 'play' && !collecting && trickPlays.length < 4 ? turn :
     null;
-  const firstBidder = NEXT[dealer];
-  const firstBidderPreview = phase === 'chooseTrump' && contract?.declarer === firstBidder;
 
   const viewSeats = seatsFromPerspective(mySeat);
   const viewPos = seat => pos(seat, mySeat);
@@ -279,7 +277,7 @@ function useGameState() {
     trickPlays, lastTrick, collecting, collectingSeat, turn, tricksWon, teamScore, handsWon, matchHands, round,
     toast, turnStart, dealer, dealerDraw, firstDealer, nextDealerByTeam, nextRoundDealer,
     currentHigh, lowSortActive, hand, isMyTurn, legalIds, teamA_tricks, teamB_tricks, showHands,
-    activeSeat, firstBidder, firstBidderPreview, seatName: getSeatName, viewSeats, viewPos,
+    activeSeat, seatName: getSeatName, viewSeats, viewPos,
     startLocalGame, startHostedGame, joinHostedGame, startMatch,
     onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   };
