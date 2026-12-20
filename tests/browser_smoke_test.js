@@ -240,6 +240,7 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.action-bar.your-turn')?.textContent.includes('Your lead')");
     assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
     assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
+    assert.strictEqual(await evalValue(localApp, "document.querySelector('.caller').textContent"), 'You called');
     assert.match(await evalValue(localApp, "document.querySelector('.trick-totals').textContent"), /Us 0\/12 .*Them 0/);
     const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
       const r = card.getBoundingClientRect();

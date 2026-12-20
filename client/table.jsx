@@ -114,6 +114,7 @@ function TopBar({ state, tools }) {
         {phase === 'play' ? (
           <>
             <strong>
+              <span className="caller"><span>{contract.declarer === mySeat ? 'You' : seatName(contract.declarer)}</span> called</span>
               <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
               {contract.mode === 'low' ? 'Low' : 'High'}
             </strong>

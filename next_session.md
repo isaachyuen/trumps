@@ -2,6 +2,8 @@
 
 ## Latest playtest handoff
 
+- PR #29 merged the playtest fixes. During play, the caller appears beside trump (above it on phones), including when the local player called.
+
 - Table → Four-color deck defaults on. Clubs are green, diamonds blue, hearts red and spades black. The checkbox restores classic colors and saves locally. Check real-device contrast and side-by-side selection with Isaac.
 - Bid prompt reads “Opening bid”. Desktop fan ends tilt up to 13 degrees. East and West align with the trick center. Hovering a card must never obscure the next rank.
 - The existing playtest tab at http://127.0.0.1:8001/ was left alone. Reload after finishing the hand to pick up client changes. Restart the local Node server when no multiplayer room is active to pick up shared engine changes.
