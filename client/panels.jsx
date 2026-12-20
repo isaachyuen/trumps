@@ -106,10 +106,8 @@ function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, seatName })
     <div className={`bidding-panel ${myTurn ? '' : 'waiting'}`}>
       <div className="bp-header">
         <div className="bp-title" role="status" data-position={bidder && viewPos(bidder)}>
-          <span className="bp-dot" />
           {myTurn ? (candidate ? "Your bid" : "7 Low is the highest bid") : seatName(bidder) + " is bidding"}
         </div>
-        <div className="bp-sub">{candidate && myTurn ? (selectedLevel + 5) + ' of 12 tricks' : ''}</div>
       </div>
 
       {myTurn && <div className="bid-summary" aria-live="polite">
@@ -160,6 +158,7 @@ function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, seatName })
           onClick={() => onBid(candidate)}
         >
           Bid {selectedLevel} {selectedMode === 'low' ? 'Low' : 'High'}
+          <span className="bp-sub">{selectedLevel + 5} of 12 tricks</span>
         </button>}
         <button
           className="bid-pass"
