@@ -175,6 +175,7 @@ async function main() {
       await localApp.send('Emulation.setDeviceMetricsOverride', { width: 3440, height: 1440, deviceScaleFactor: 1, mobile: false });
       await waitFor(localApp, `(() => {
         const cards = [...document.querySelectorAll('.hand-card')].map(card => card.getBoundingClientRect());
+        const angles = [...document.querySelectorAll('.hand-card')].map(card => new DOMMatrix(getComputedStyle(card).transform).b);
         const middle = cards[${count} / 2];
         const box = document.querySelector('${panel}').getBoundingClientRect();
         const sides = [...document.querySelectorAll('.opp-hand.west, .opp-hand.east')];
@@ -183,7 +184,8 @@ async function main() {
           return Math.abs(r.top + r.height / 2 - box.top - box.height / 2) < 2;
         }) && middle?.width > 120 && document.querySelector('.stage').offsetWidth < innerWidth * .6 &&
           cards.length === ${count} && [cards[0], cards.at(-1)].every(edge =>
-          edge.top > middle.top + 24 && edge.bottom < innerHeight - 150) &&
+          edge.top + edge.height / 2 > middle.top + middle.height / 2 + 32 && edge.bottom < innerHeight - 150) &&
+          angles[0] < -.45 && angles.at(-1) > .45 &&
           box.bottom < middle.top;
       })()`);
     };
@@ -240,7 +242,7 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.action-bar.your-turn')?.textContent.includes('Your lead')");
     assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
     assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
-    assert.strictEqual(await evalValue(localApp, "document.querySelector('.caller').textContent"), 'You called');
+    assert.strictEqual(await evalValue(localApp, "document.querySelector('.action-bar .caller').textContent"), 'You called');
     assert.match(await evalValue(localApp, "document.querySelector('.trick-totals').textContent"), /Us 0\/12 .*Them 0/);
     const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
       const r = card.getBoundingClientRect();
