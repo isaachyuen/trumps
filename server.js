@@ -101,9 +101,9 @@ function publicRoom(room) {
     matchActive: Boolean(room.gameState),
     seats: Object.fromEntries(protocol.seats.map(seat => {
       const player = room.seats[seat];
-      return [seat, player ? { occupied: true, name: player.name, connected: player.connected, awaitingReturn: !!player.graceTimer } : null];
+      return [seat, player ? { occupied: true, name: player.name, avatar: player.avatar, connected: player.connected, awaitingReturn: !!player.graceTimer } : null];
     })),
-    waiting: room.waiting.map(player => ({ name: player.name, connected: player.connected })),
+    waiting: room.waiting.map(player => ({ name: player.name, avatar: player.avatar, connected: player.connected })),
     createdAt: room.createdAt,
   };
 }
@@ -238,10 +238,11 @@ function joinRoom(ws, room, payload) {
     send(ws, protocol.serverEvents.ERROR, { message: 'Room is full.' });
     return;
   }
+  const avatar = protocol.avatars.includes(payload.avatar) ? payload.avatar : protocol.avatars[0];
   if (payload.waitForSeat) {
     cancelRoomCleanup(room);
     const player = {
-      seat: null,
+      seat: null, avatar,
       name: String(payload.name || 'Guest').slice(0, 24),
       token: randomUUID(), recoveryCode: randomUUID(),
       socket: ws,
@@ -263,7 +264,7 @@ function joinRoom(ws, room, payload) {
     return;
   }
   const player = {
-    seat,
+    seat, avatar,
     name: String(payload.name || `Player ${seat}`).slice(0, 24),
     token: randomUUID(), recoveryCode: randomUUID(),
     socket: ws,
@@ -365,10 +366,7 @@ function startMatch(ws, message) {
     return;
   }
   const humanSeats = humanSeatsFor(room);
-  const seatNames = Object.fromEntries(protocol.seats.map(seat => [
-    seat,
-    room.seats[seat]?.name || seat,
-  ]));
+  const seatNames = protocol.matchNames(room.seats);
   const state = gameEngine.createMatch({
     matchHands: Number(message.matchHands),
     humanSeats,
@@ -451,6 +449,13 @@ function handleMessage(ws, raw) {
       return;
     }
     joinRoom(ws, room, message);
+    return;
+  }
+  if (message.type === protocol.clientEvents.SET_AVATAR) {
+    if (ws.room && !ws.room.gameState && ws.player?.socket === ws && protocol.avatars.includes(message.avatar)) {
+      ws.player.avatar = message.avatar;
+      broadcastRoom(ws.room);
+    }
     return;
   }
   if (message.type === protocol.clientEvents.CHOOSE_SEAT) {

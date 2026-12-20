@@ -5,6 +5,7 @@
     CREATE_ROOM: 'create_room',
     JOIN_ROOM: 'join_room',
     CHOOSE_SEAT: 'choose_seat',
+    SET_AVATAR: 'set_avatar',
     USE_BOT: 'use_bot',
     START_MATCH: 'start_match',
     SUBMIT_BID: 'submit_bid',
@@ -37,8 +38,26 @@
     return SEATS.includes(value);
   }
 
+  // A bot's first name also identifies its portrait. Reserve both for the match.
+  function matchNames(players) {
+    const taken = new Set();
+    for (const player of Object.values(players)) {
+      if (!player) continue;
+      taken.add(player.name.trim().toLowerCase());
+      taken.add(player.avatar?.toLowerCase());
+    }
+    const pool = protocol.playerAvatars.filter(name => !taken.has(name.toLowerCase()));
+    return Object.fromEntries(SEATS.map(seat => {
+      const name = players[seat]?.name || pool.splice(Math.floor(Math.random() * pool.length), 1)[0];
+      return [seat, name];
+    }));
+  }
+
   const protocol = {
+    matchNames,
+    playerAvatars: 'Maya Theo Jules Alex Sophia Finn Nora Dante Iris Leo Ruby Kai Mei Ken Hana Jin Lin Ravi'.split(' '),
     version: 2,
+    avatars: 'Maya Theo Jules Alex Sophia Finn Nora Dante Iris Leo Ruby Kai Fox Bear Owl Tiger Raccoon Shark Cat Wolf King Queen Jack Joker Mei Ken Hana Jin Lin Ravi Dog'.split(' '),
     seats: SEATS,
     clientEvents: CLIENT_EVENTS,
     serverEvents: SERVER_EVENTS,

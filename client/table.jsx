@@ -96,38 +96,19 @@ function HandResult({ state }) {
   );
 }
 
-function TopBar({ state, tools }) {
+function TableMenu({ state, tools }) {
   const menu = React.useRef(null);
   const [fourColors, setFourColors] = useState(() => localStorage.getItem('trumps_four_colors') !== 'false');
   React.useEffect(() => {
     document.documentElement.toggleAttribute('data-four-colors', fourColors);
   }, [fourColors]);
   const { round, matchHands, handsWon, teamScore, multiplayer, isRemoteClient,
-    contract, mySeat, seatName, teamA_tricks, teamB_tricks, phase } = state;
+    contract, mySeat, seatName, teamA_tricks, teamB_tricks } = state;
   const us = TEAM[mySeat];
   const them = opponentTeam(us);
   const tricks = { A: teamA_tricks, B: teamB_tricks };
   return (
-    <header className="topbar">
-      <div className="brand"><Crest /><span>Trumps</span></div>
-      <div className="table-progress">
-        {phase === 'play' ? (
-          <>
-            <strong>
-              <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
-              {contract.level} {contract.mode === 'low' ? 'Low' : 'High'}
-            </strong>
-            <span className="trick-totals">
-              <span className="unit">Tricks · </span>
-              Us {tricks[us]}{contract.team === us && '/' + (contract.level + 5)}
-              {' · '}Them {tricks[them]}{contract.team === them && '/' + (contract.level + 5)}
-            </span>
-          </>
-        ) : (
-          <><span>Hand {round}</span><span>Us {handsWon[us]} – {handsWon[them]} Them</span></>
-        )}
-      </div>
-      <div className="table-tools">
+    <div className="table-tools table-access">
         <button className="open-menu" aria-haspopup="dialog" onClick={() => menu.current.showModal()}>Table ☰</button>
         <dialog ref={menu} className="table-menu" aria-labelledby="table-title">
           <form method="dialog"><button>Close</button></form>
@@ -169,21 +150,45 @@ function TopBar({ state, tools }) {
             if (!isRemoteClient && phase !== 'matchEnd' && !window.confirm('End this solo game?')) event.preventDefault();
           }}>{isRemoteClient ? 'Leave table' : 'Return home'}</a>
         </dialog>
-      </div>
-    </header>
+    </div>
   );
 }
 
-function Seat({ pos, name, active, dealer, caller, bid, leading }) {
+function Seat({ state, pos, seat, avatar }) {
+  const { mySeat, dealer, activeSeat, bids, currentHigh, phase, contract, seatName, viewSeats } = state;
+  const bid = phase === 'bidding' && bids.find(b => b.seat === seat);
+  const leading = bid && currentHigh?.seat === seat;
+  const caller = phase === 'play' && contract.declarer === seat;
+  const ours = TEAM[seat] === TEAM[mySeat];
+  const defending = phase === 'play' && TEAM[seat] !== contract.team;
+  const showScore = caller || (defending && seat === (ours ? mySeat : viewSeats.east));
+  const count = TEAM[seat] === 'A' ? state.teamA_tricks : state.teamB_tricks;
+  const name = seatName(seat);
+  const player = state.multiplayer.room?.seats[seat];
+  const covered = state.isRemoteClient && player && !player.connected && !player.awaitingReturn;
   return (
-    <div data-position={pos} className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
-      <div className={leading ? "player-name leading" : "player-name"}>
-        <span>{name}</span>
-        {bid && <b className="seat-bid">{bid.pass ? 'Pass' : bid.level + (bid.mode === 'low' ? ' Low' : ' High')}</b>}
-        {leading && <em>Leading</em>}
-        {caller && <b className="caller">Caller</b>}
-        {dealer && <small title="Dealer">D</small>}
+    <div data-position={pos} className={['seat', 'seat-' + pos, activeSeat === seat ? 'active' : '', leading ? 'leading' : ''].join(' ')}>
+      <div className="identity">
+        <div className="token">
+          <Avatar name={avatar} />
+          {caller && <svg className="caller" role="img" aria-label="Caller" viewBox="0 0 40 30">
+            <title>Caller</title>
+            <path fill="#ffda80" d="M5 22 1 5l12 8 7-12 7 12 12-8-4 17ZM5 25h30v4H5Z" />
+          </svg>}
+          {covered && <span className="bot-cover" role="status" aria-label={'Bot playing for ' + name}>Bot</span>}
+          {dealer === seat && <small title="Dealer" aria-label="Dealer">D</small>}
+        </div>
+        <span className="player-name" title={name}>{name}</span>
       </div>
+      {bid && <b className="seat-bid">{bid.pass ? 'Pass' : bid.level + (bid.mode === 'low' ? ' Low' : ' High')}</b>}
+      {leading && <em>Leading</em>}
+      {showScore && <div className="seat-score">
+        {caller && <strong className="contract">
+          <b data-suit={contract.suit} className={['♥','♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
+          {' '}{contract.level} {contract.mode === 'low' ? 'Low' : 'High'}
+        </strong>}
+        <span>{ours ? 'Us' : 'Them'} · {count}{caller ? '/' + (contract.level + 5) : count === 1 ? ' trick' : ' tricks'}</span>
+      </div>}
     </div>
   );
 }
@@ -447,19 +452,19 @@ function GameTable({ state, tweaks, tools }) {
   const {
     multiplayer, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, contract, bids,
     bidTurn, trickPlays, collecting, collectingSeat, turn, toast, dealer,
-    currentHigh, hand, isMyTurn, legalIds, showHands, activeSeat, kittyRevealed, seatName, viewSeats, viewPos,
+    currentHigh, hand, isMyTurn, legalIds, showHands, kittyRevealed, seatName, viewSeats, viewPos,
     onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   } = state;
 
   return (
     <div className={isRemoteClient ? "app remote-table" : "app"}>
-      <TopBar tools={tools} state={state} />
+      <TableMenu tools={tools} state={state} />
       {isRemoteClient && <div className="room-controls">
         {multiplayer.error && <span role="alert">{multiplayer.error}</span>}
-        {Object.entries(multiplayer.room.seats).map(([seat, player]) => player && !player.connected && (
+        {Object.entries(multiplayer.room.seats).map(([seat, player]) => player?.awaitingReturn && (
           <span key={seat} role="status">
-            {player.name} · {player.awaitingReturn ? 'Disconnected. Bot after 30s.' : 'Bot playing'}
-            {player.awaitingReturn && multiplayer.isHost && (
+            {player.name} · Disconnected. Bot after 30s.
+            {multiplayer.isHost && (
               <button onClick={() => multiplayer.useBot(seat)}>Continue with bot</button>
             )}
           </span>
@@ -475,11 +480,8 @@ function GameTable({ state, tweaks, tools }) {
         )}
 
         {Object.entries(viewSeats).map(([position, seat]) => (
-          (phase !== 'play' || seat !== mySeat) &&
-          <Seat key={seat} pos={position} name={seat === mySeat ? 'You' : seatName(seat)}
-            bid={phase === 'bidding' && bids.find(b => b.seat === seat)}
-            leading={phase === 'bidding' && currentHigh?.seat === seat}
-            active={activeSeat === seat} dealer={dealer === seat} caller={phase === 'play' && contract.declarer === seat} />
+          <Seat key={seat} state={state} pos={position} seat={seat} avatar={isRemoteClient ? multiplayer.room.seats[seat]?.avatar || seatName(seat) :
+            seat === mySeat ? preferredAvatar() : seatName(seat)} />
         ))}
 
         {phase === 'dealing' && <DealingAnimation remoteState={multiplayer.gameState} dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}

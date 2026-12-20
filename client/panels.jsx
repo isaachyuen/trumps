@@ -25,7 +25,6 @@ function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, cont
   }
   return (
     <div className={isMyTurn ? 'action-bar your-turn' : 'action-bar'} role="status">
-      {phase === 'play' && contract.declarer === mySeat && <b className="caller">You called</b>}
       {text}
     </div>
   );

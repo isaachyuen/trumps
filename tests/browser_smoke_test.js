@@ -102,13 +102,22 @@ async function main() {
     await clickButtonByText(app, 'Sound off');
     await waitFor(app, "document.querySelector('button[aria-label=Sound]').getAttribute('aria-pressed') === 'true'");
     await clickButtonByText(app, 'Sound on');
+    await click(app, '.choose-avatar');
+    await click(app, '.avatar-picker [data-avatar="Dog"]');
+    await waitFor(app, "localStorage.getItem('trumps_avatar') === 'Dog'");
     await fill(app, '#start-player-name', 'UI Smoke Host');
     await clickButtonByText(app, 'Host Game');
     await waitFor(app, `document.querySelector('.lobby-code b')?.textContent?.length === 5`);
     await click(app, 'button[aria-label="Choose seat South"]');
     await waitFor(app, `document.querySelector('.lobby-start') && !document.querySelector('.lobby-start').disabled`);
+    await waitFor(app, "document.querySelector('.lobby-seat.mine [data-avatar=Dog]')");
+    await click(app, '.choose-avatar');
+    await click(app, '.avatar-picker [data-avatar=Mei]');
+    await waitFor(app, "document.querySelector('.lobby-seat.mine [data-avatar=Mei]')");
+    await evalValue(app, "(() => { const select = document.querySelector('.lobby-panel .match-length select'); select.value = '7'; select.dispatchEvent(new Event('change', { bubbles:true })); })()");
     await click(app, '.lobby-start');
-    await waitFor(app, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
+    await waitFor(app, "document.querySelector('.table-menu').textContent.includes('Best of 7')");
+    await waitFor(app, `document.querySelector('.open-menu') && document.querySelector('.dealing-animation')`);
 
     await waitFor(app, `(() => {
       const dealer = document.querySelector('.seat:has([title="Dealer"])')?.dataset.position;
@@ -118,6 +127,11 @@ async function main() {
         new Set(seats.map(el => getComputedStyle(el).getPropertyValue('--seat-ink'))).size === 4;
     })()`);
 
+    await waitFor(app, "document.querySelector('.seat-south [data-avatar=Mei]')");
+    const tableIdentities = page => evalValue(page, `[...document.querySelectorAll('.seat')].map(seat =>
+      [seat.querySelector('.player-name').textContent, seat.querySelector('img').dataset.avatar])`);
+    const originalSeats = await tableIdentities(app);
+    assert.strictEqual(new Set(originalSeats.map(([, avatar]) => avatar)).size, 4);
     // Use the saved browser seat from a fresh tab, then reclaim it from the original tab.
     const returning = await openPage(debugPort, `http://127.0.0.1:${serverPort}/`);
     await waitFor(returning, "document.querySelector('.resume-room')");
@@ -138,6 +152,7 @@ async function main() {
     await clickButtonByText(otherDevice, 'Take seat');
     await waitFor(otherDevice, "document.querySelector('.remote-table .hand-card')");
     await waitFor(app, "document.body.innerText.includes('Seat transferred')");
+    assert.deepStrictEqual(await tableIdentities(otherDevice), originalSeats);
     assert.notStrictEqual(await evalValue(otherDevice, "document.querySelector('.seat-code input').value"), secret);
     await click(app, '.lobby-start');
     await waitFor(app, "document.body.innerText.includes('No saved seat')");
@@ -158,11 +173,16 @@ async function main() {
     await evalValue(localApp, "(() => { const select = document.querySelector('.match-length select'); select.value = '5'; select.dispatchEvent(new Event('change', { bubbles:true })); })()");
     await localApp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await clickButtonByText(localApp, 'Play Solo');
-    await waitFor(localApp, `document.querySelector('.topbar') && document.querySelector('.dealing-animation')`);
+    await waitFor(localApp, `document.querySelector('.open-menu') && document.querySelector('.dealing-animation')`);
     assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-back, .opp-card .card-back').length"), 48);
     assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-face').length"), 0);
     assert.strictEqual(await evalValue(localApp, "document.querySelector('.hand-card').getAnimations().length"), 0);
     await waitFor(localApp, "document.querySelector('.bidding-panel')");
+    assert.ok(await evalValue(localApp, `(() => {
+      const bots = [...document.querySelectorAll('.seat:not(.seat-south)')];
+      return new Set(bots.map(bot => bot.querySelector('.player-name').textContent)).size === 3 &&
+        bots.every(bot => bot.querySelector('.player-name').textContent === bot.querySelector('img').dataset.avatar);
+    })()`));
     await waitFor(localApp, `document.querySelectorAll('.hand-card .card-face').length === 12 &&
       [...document.querySelectorAll('.hand-card .card-face')].every(face => getComputedStyle(face).visibility === 'visible') &&
       [...document.querySelectorAll('.hand-card .card-back')].every(back => getComputedStyle(back).visibility === 'hidden')`);
@@ -254,11 +274,11 @@ async function main() {
     await click(localApp, '.kp-confirm');
     await waitFor(localApp, "document.querySelector('.hand-card.playable')");
     await waitFor(localApp, "document.querySelector('.action-bar.your-turn')?.textContent.includes('Your lead')");
-    assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
+    assert.ok(await evalValue(localApp, "document.querySelector('.contract b').getAttribute('aria-label') === 'Spades trump'"));
     assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
-    assert.strictEqual(await evalValue(localApp, "document.querySelector('.action-bar .caller').textContent"), 'You called');
-    assert.match(await evalValue(localApp, "document.querySelector('.table-progress strong').textContent"), /7 Low/);
-    assert.match(await evalValue(localApp, "document.querySelector('.trick-totals').textContent"), /Us 0\/12 .*Them 0/);
+    await waitFor(localApp, "document.querySelector('.seat-south .caller') && document.querySelectorAll('.seat-score').length === 2");
+    assert.match(await evalValue(localApp, "document.querySelector('.contract').textContent"), /7 Low/);
+    await waitFor(localApp, "document.querySelector('.seat-south .seat-score').textContent.includes('Us · 0/12') && document.querySelector('.seat-east .seat-score').textContent.includes('Them · 0 tricks')");
     const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
       const r = card.getBoundingClientRect();
       return { x: r.left + 14, y: r.top + r.height / 2 };
@@ -326,7 +346,7 @@ async function main() {
     await click(localApp, '.table-menu > form button');
     await click(localApp, '.hand-result button');
     await waitFor(localApp, "!document.querySelector('.last-trick')");
-    await waitFor(localApp, "document.querySelector('.dealing-animation') && document.querySelector('.table-progress').textContent.includes('Us 0 – 0 Them')");
+    await waitFor(localApp, "document.querySelector('.dealing-animation') && document.querySelectorAll('.seat-score').length === 0");
 
     const transferOwner = await openPage(debugPort, 'about:blank');
     const transferGuest = await openPage(debugPort, 'about:blank');
@@ -382,6 +402,7 @@ async function main() {
     await waitFor(transferGuestApp, `
       document.querySelector('.lobby-code b')?.textContent === ${JSON.stringify(uiTransferCode)}
     `);
+    assert.ok(await evalValue(transferGuestApp, "!document.querySelector('.match-length')"));
     const uiTransferSeatEnabled = await evalValue(
       transferGuestApp,
       `!document.querySelector('button[aria-label="Choose seat West"]').disabled`,
@@ -404,6 +425,7 @@ async function main() {
       !document.querySelector('.lobby-start').disabled
     `);
 
+    await waitFor(transferGuestApp, "document.querySelector('.match-length select')");
     await click(transferGuestApp, '.lobby-start');
     await waitFor(transferGuestApp, "document.querySelector('.remote-table')");
     await initClient(uiTransferOwner, serverPort);
@@ -411,12 +433,13 @@ async function main() {
     await waitFor(uiTransferOwner, "window.smoke.latest('game_state')");
     await evalValue(uiTransferOwner, 'window.smoke.ws.close()');
     await waitFor(transferGuestApp, "document.querySelector('.room-controls span button')");
+    assert.ok(await evalValue(transferGuestApp, "!document.querySelector('.bot-cover')"));
     await clickButtonByText(transferGuestApp, 'Continue with bot');
-    await waitFor(transferGuestApp, "document.querySelector('.room-controls').textContent.includes('Bot playing')");
+    await waitFor(transferGuestApp, "document.querySelector('.bot-cover')?.getAttribute('aria-label') === 'Bot playing for UI Transfer Host'");
     await initClient(uiTransferOwner, serverPort);
     await sendClient(uiTransferOwner, { type: 'join_room', roomCode: uiTransferCode, token: uiOwnerToken });
     await waitFor(uiTransferOwner, "window.smoke.latest('game_state')?.state.hands.S.every(card => !card.hidden)");
-    await waitFor(transferGuestApp, "!document.querySelector('.room-controls span')");
+    await waitFor(transferGuestApp, "!document.querySelector('.room-controls span, .bot-cover')");
 
     const abandonedOwner = await openPage(debugPort, 'about:blank');
     const abandonedJoiner = await openPage(debugPort, 'about:blank');

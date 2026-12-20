@@ -714,6 +714,7 @@
     const kittyVisible = declarerCanSeeKitty;
     return {
       phase: state.phase,
+      seatNames: state.seatNames,
       hands,
       kitty: kittyVisible ? state.kitty : hiddenCards(state.kitty.length, 'kitty'),
       kittyRevealed: kittyVisible,
