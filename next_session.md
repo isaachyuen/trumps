@@ -141,4 +141,6 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 - The Table menu holds detailed scores, rules, audio, recovery and exit. Keep the playing surface focused on the next action. The host or solo player can play again at match end.
 - Chromium checks covered desktop, portrait and landscape emulation, adjacent touch previews, keyboard play, a trick winner, a fast-forwarded match and rematch. Actual phone refresh rate, Safari and four friends playing together remain unverified.
 - Before further animation tuning, try a real phone on the same LAN. Check the fan when rotating mid-deal and the transition when reconnecting during a deal. Flights use server elapsed time on reconnect and remeasure their targets on resize. A normal-speed Chromium handoff resumed with 21 of 48 cards still in flight or queued.
-- If players miss a trick, consider an optional last-trick view inside Table. Avoid another permanent panel.
+- Table now shows the last completed trick in play order, with the lead and winner marked. The engine retains playedCards for bots and sends lastTrick in the public projection. A new hand clears it.
+- The first bidder sees an eligible kitty preview inside Choose trump. Four gold dots mark incoming cards. The discard tray shows the actual selections and lets the player return one before confirming. Verified compact layouts at 320 × 568 and 568 × 320.
+- Turn prompts distinguish leading, following suit and playing any card. Check these with friends before adding more prompts.

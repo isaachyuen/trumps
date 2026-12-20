@@ -163,7 +163,7 @@ async function main() {
 
     await waitFor(localApp, `document.querySelectorAll('.hand-card').length === 12 &&
       [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
-      !document.querySelector('.kitty-stack, .hud, .score-card')`);
+      !document.querySelector('.kitty-preview, .hud, .score-card')`);
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
     assert.ok(await evalValue(localApp, "document.querySelectorAll('.bid-level').length === 5 && document.querySelector('.bid-level').ariaPressed === 'true' && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
 
@@ -177,13 +177,19 @@ async function main() {
     await click(localApp, '.bid-level:last-child');
     await click(localApp, '.bid-submit');
     await waitFor(localApp, "document.querySelector('.trump-picker')");
+    await waitFor(localApp, "document.querySelectorAll('.kitty-preview b').length === 4");
     await click(localApp, '.tp-suits button');
     await waitFor(localApp, "document.querySelector('.kp-confirm')");
     await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 16 && [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().left >= 0 && card.getBoundingClientRect().right <= innerWidth)");
     await evalValue(localApp, "[...document.querySelectorAll('.hand-card')].slice(0,4).forEach(card => card.click())");
     await waitFor(localApp, "document.querySelectorAll('.hand-card[aria-pressed=true]').length === 4");
+    await waitFor(localApp, "document.querySelectorAll('button.kp-card').length === 4 && !document.querySelector('.kp-confirm').disabled");
+    await click(localApp, 'button.kp-card');
+    await waitFor(localApp, "document.querySelector('.kp-confirm').disabled && document.querySelector('.hand-card').ariaPressed === 'false'");
+    await click(localApp, '.hand-card');
     await click(localApp, '.kp-confirm');
     await waitFor(localApp, "document.querySelector('.hand-card.playable')");
+    await waitFor(localApp, "document.querySelector('.action-bar').textContent.includes('Your lead')");
     await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     for (const index of [0, 1]) {
       const point = await evalValue(localApp, `(() => {
@@ -216,7 +222,11 @@ async function main() {
       };
     })()`);
     await waitFor(localApp, "document.querySelector('.hand-result h2')?.textContent === window.expectedResult && !!window.expectedResult");
+    await click(localApp, '.open-menu');
+    await waitFor(localApp, "document.querySelectorAll('.table-menu[open] .last-trick li').length === 4 && document.querySelectorAll('.last-trick .won').length === 1");
+    await click(localApp, '.table-menu > form button');
     await click(localApp, '.hand-result button');
+    await waitFor(localApp, "!document.querySelector('.last-trick')");
     await waitFor(localApp, "document.querySelector('.dealing-animation') && document.querySelector('.table-progress').textContent.includes('Us 0 – 0 Them')");
 
     const transferOwner = await openPage(debugPort, 'about:blank');
