@@ -69,10 +69,10 @@ function KittyPanel({ selected, onUndo, onConfirm }) {
 function TrumpPicker({ mode, level, onChoose }) {
   const handSuitOrder = ['♠','♥','♣','♦'];
   return (
-    <div className="trump-picker">
+    <div className="trump-picker" role="group" aria-labelledby="trump-title" aria-describedby="trump-target">
       <div className="tp-header">
-        <div className="tp-title" role="status">Choose trump</div>
-        <div className="tp-sub">{level}{mode === 'low' ? ' Low' : ' High'} · {level + 5} tricks</div>
+        <h2 id="trump-title">Choose trump</h2>
+        <div id="trump-target" role="status">{level}{mode === 'low' ? ' Low' : ' High'} · {level + 5} tricks to win</div>
       </div>
       <div className="tp-suits">
         {handSuitOrder.map(s => {

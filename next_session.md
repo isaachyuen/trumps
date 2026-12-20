@@ -28,6 +28,22 @@
 - The existing playtest tab at http://127.0.0.1:8001/ was left alone. Reload after finishing the hand to pick up client changes. Restart the local Node server when no multiplayer room is active to pick up shared engine changes.
 - Next manual checks are a real phone and a short ultrawide window under 760px tall, where the larger hand stays off for clearance. Keep the UI sparse.
 
+## Optional house rules — ideas only
+
+Isaac is considering a House Rules section. Keep these ideas out of the default game and wait for a future request before implementing either one.
+
+### Throw down a winning hand
+
+Either team could end the hand early if the player making the claim can prove their team has won using only the cards in their own hand. The claim must hold regardless of the unseen cards or how the other players play. Before designing this, clarify whether the player may also rely on the public trick history and how to score unplayed tricks.
+
+### Bolo bid
+
+A player could declare Bolo when bidding. If the calling team wins the hand, add the number of game wins required to win the set to that team's existing total. A best-of-three set awards 2 wins and a best-of-five awards 3. Carry any wins above the set threshold into the next set.
+
+For example, a team with 1 win in a best-of-five earns 3 more for a successful Bolo. That gives them 4 wins. They win the set with 3 and start the next set with 1.
+
+Before designing this, clarify when Bolo can be called, whether it changes what counts as winning the hand, and what happens if the calling team loses.
+
 ## Start here
 
 Isaac plays with friends and prioritizes gameplay, aesthetics and honest pushback. Use Ponytail. Keep work orders separate, test each and push and merge each authorized major change before moving on. Refresh this handoff before running low on context.
