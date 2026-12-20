@@ -335,11 +335,11 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
           x: inverse.a * dx + inverse.c * dy, y: inverse.b * dx + inverse.d * dy };
       });
     });
+    const flightMs = (duration - 120) / cards.length;
     for (const { card, first, i, rotation, target, scale, x, y } of cards) {
-      // Deal four circuits of three-card packets with a small stagger inside each packet.
-      const packet = Math.floor(i / 3) * 4 + first;
-      const delay = 60 + packet * (duration - 640) / 15 + (i % 3) * 18 - elapsed;
-      if (delay <= -260) continue;
+      // Each lap deals one card per seat, starting to the dealer's left.
+      const delay = 60 + (i * order.length + first) * flightMs - elapsed;
+      if (delay <= -flightMs) continue;
       const twist = first % 2 ? 9 : -9;
       // Rotate around the flying card's center, not the center of the whole fan.
       const end = Math.atan2(target.b, target.a) * 180 / Math.PI;
@@ -351,7 +351,7 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
         { opacity: 1, offset: .06 },
         { transform: frame(x * .35, y * .35 - 14, start * .35 + end * .65 + twist, (scale + 1) / 2), offset: .52 },
         { transform: frame(0, 0, end, 1), opacity: 1 }
-      ], { delay, duration: 260, easing: 'cubic-bezier(.22,.58,.34,1)', fill: 'backwards' }));
+      ], { delay, duration: flightMs, easing: 'cubic-bezier(.22,.58,.34,1)', fill: 'backwards' }));
     }
     const finish = () => flights.forEach(flight => flight.cancel());
     const remeasure = () => setElapsed(performance.now() - started);

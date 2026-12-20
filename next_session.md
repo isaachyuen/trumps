@@ -112,8 +112,8 @@ Key rules:
 
 - Implemented by `DealingAnimation` in `client/table.jsx`.
 - Cards originate from the dealer side and advance clockwise by visible table position.
-- Four clockwise circuits each send three cards per seat directly to their final slots. The hand turns over in place at bidding with a 16 ms stagger. Reduced motion skips both effects.
-- Current local and server deal duration is 2800 ms.
+- Twelve clockwise circuits deal one card per seat, starting left of the dealer. Each 110 ms flight finishes before the next starts. The hand turns over in place at bidding with a 16 ms stagger. Reduced motion skips both effects.
+- Current local and server deal duration is 5400 ms.
 
 Visual QA is still useful when changing animation timing or table perspective.
 
