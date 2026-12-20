@@ -265,10 +265,7 @@ body { background: var(--bg); color: var(--ink); }
 }
 .hand-card.disabled {
   cursor: not-allowed;
-  filter: saturate(0.4) brightness(0.94);
-}
-.hand-card.disabled .card-face {
-  opacity: 0.55;
+  filter: saturate(.35) brightness(.69);
 }
 /* Keep the original tap area when a card lifts. Touch hover must not cover adjacent ranks. */
 .hand-card.preview::before, .hand-card.kitty-selected::before {
@@ -1058,7 +1055,21 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .bid-chip .bc-seat { max-width:42px; }
 }
 
-.tap-hint { position:absolute; top:-62px; left:50%; transform:translateX(-50%); color:#fff8df; background:#052f27; padding:6px 14px; border-radius:20px; white-space:nowrap; font-size:13px; }
+.hand-card.playable { touch-action:pinch-zoom; }
+.tap-hint {
+  position:absolute; left:50%; top:calc(100% + 1px); transform:translateX(-50%);
+  display:flex; gap:8px; z-index:50; align-items:center;
+}
+.tap-hint button {
+  height:44px; padding:0 17px; border-radius:10px; font-size:14px; font-weight:600;
+  background:#072b24; color:#fff5df; border:1px solid #f5d38b88; touch-action:manipulation;
+}
+.tap-hint .confirm-play {
+  display:flex; gap:10px; align-items:center; justify-content:center;
+  color:#102d25; background:#f5d38b; min-width:126px;
+}
+.confirm-play b { font:bold 21px Georgia,serif; }
+.confirm-play b.red { color:#9d1d27; }
 
 @media (min-width: 901px) and (min-height: 760px) {
   .player-hand-zone { --card-w:90px; --card-h:126px; }
@@ -1109,6 +1120,25 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 }
 
 .stage:has(.tap-hint) .action-bar { display:none; }
+@media (max-width:600px) and (orientation:portrait) {
+  .stage[data-phase="play"] .player-hand-zone { bottom:38px; }
+  .player-hand.discarding {
+    display:grid; grid-template-columns:repeat(8,1fr); gap:10px 3px;
+    width:min(96vw,440px) !important; height:auto;
+  }
+  .discarding .hand-card {
+    position:relative; left:auto; margin:0; width:100%; height:clamp(54px,14vw,70px);
+    transform:none; transition:none; translate:none;
+  }
+  .discarding .hand-card .card-face > :not(.corner.tl),
+  .discarding .hand-card .card-face::before,
+  .discarding .hand-card::before { display:none; }
+  .discarding .hand-card .corner.tl { inset:0; justify-content:center; }
+  .discarding .hand-card .rank { font-size:clamp(16px,4.7vw,22px); }
+  .discarding .hand-card .corner-suit { font-size:19px; }
+  .discarding .kitty-selected .card-face { background:#f6d4c8; outline-offset:-2px; }
+  .stage .kitty-panel { bottom:calc(88px + 2 * clamp(54px,14vw,70px)); }
+}
 @media (orientation:landscape) and (max-height:570px) {
   .app:not(.start-app) { height:100dvh; --card-w:46px; --card-h:64px; --south-hand-bottom:0px; }
   .stage .opp-hand, .stage .seat-south, .stage .seat-north { display:none; }
@@ -1130,6 +1160,11 @@ button.kp-card:hover { outline:2px solid #bd903c; }
     padding:6px 10px; font-size:12px; max-width:25vw; border-radius:10px;
   }
   .stage .seat-west, .stage .seat-east { top:17%; }
+  .tap-hint {
+    position:fixed; left:8px; top:50%; transform:translateY(-50%);
+    flex-direction:column-reverse; gap:5px;
+  }
+  .tap-hint button { width:22vw; max-width:136px; min-width:0; padding:0 6px; }
   .stage .kp-card { width:38px; height:44px; font-size:16px; }
   .stage .kitty-panel { width:min(88vw,410px); bottom:112px; }
   .stage .kp-body { flex-direction:row; }

@@ -182,17 +182,56 @@ function OppHand({ pos, count, pattern }) {
 
 function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMode, kittyDiscards = [], onToggleDiscard, kittyIds = [] }) {
   const [preview, setPreview] = useState(null);
+  const selected = React.useRef(null);
+  const touch = React.useRef(null);
+  React.useEffect(() => {
+    if (!isMyTurn) setPreview(null);
+  }, [isMyTurn]);
   const dealing = phase === 'dealing';
-  const previewCard = isMyTurn && hand.find(card => card.id === preview);
+  const previewCard = isMyTurn && legalIds.includes(preview) && hand.find(card => card.id === preview);
   const total = hand.length;
   const spread = Math.max(0, total - 1) * 42;
   const width = 'min(calc(100vw - 44px), calc(var(--card-w) + ' + spread + 'px))';
   const tilt = Math.min(10, (total - 1) * 1.1);
   const depth = Math.min(16, spread * Math.tan(tilt * Math.PI / 180) / 4);
 
+  // A slide previews only. Hit-test the middle of the fan even when a card lifts.
+  function slide(event) {
+    const start = touch.current;
+    if (!start || event.pointerId !== start.pointerId) return;
+    if (!start.moved && Math.abs(event.clientX - start.x) < 7) return;
+    start.moved = true;
+    const row = event.currentTarget.getBoundingClientRect();
+    const hit = document.elementFromPoint(event.clientX, row.top + row.height / 2)?.closest('.hand-card.playable');
+    setPreview(hit?.dataset.cardId || null);
+  }
+
+  function play(card, button) {
+    setPreview(null);
+    onPlay(card, button);
+  }
+
   return (
-    <div className="player-hand" style={{ width }}>
-      {previewCard && <div className="tap-hint" role="status">Tap again to play {previewCard.rank}{previewCard.suit}</div>}
+    <div className={kittyMode ? 'player-hand discarding' : 'player-hand'} style={{ width }}
+      onPointerMove={isMyTurn ? slide : undefined}
+      onPointerCancel={() => { touch.current = null; setPreview(null); }}
+      onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}>
+      {previewCard && (
+        <div className="tap-hint">
+          <button type="button" onClick={() => setPreview(null)}
+            onPointerUp={event => {
+              // A fast swipe can suppress the next synthetic click.
+              if (event.pointerType === 'touch' && document.elementFromPoint(event.clientX, event.clientY) === event.currentTarget) {
+                setPreview(null);
+              }
+            }}>Cancel</button>
+          <button type="button" className="confirm-play"
+            aria-label={'Play ' + previewCard.rank + ' of ' + SUIT_NAMES[previewCard.suit]}
+            onClick={() => play(previewCard, selected.current)}>
+            Play <CardLabel card={previewCard} />
+          </button>
+        </div>
+      )}
       {hand.map((card, i) => {
         const center = (total - 1) / 2;
         const offset = i - center;
@@ -207,18 +246,26 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
         const isDiscarding = kittyMode && kittyDiscards.includes(card.id);
 
         const handleClick = event => {
-          if (kittyMode) onToggleDiscard?.(card.id);
-          else if (event.nativeEvent.pointerType === 'touch' && preview !== card.id) setPreview(card.id);
-          else {
-            setPreview(null);
-            onPlay(card, event.currentTarget, angle);
-          }
+          if (kittyMode) return onToggleDiscard(card.id);
+          const tap = touch.current;
+          touch.current = null;
+          if (tap && (event.detail || event.nativeEvent.pointerType) && (tap.moved || !tap.confirm)) return;
+          play(card, event.currentTarget);
         };
 
         return (
           <button type="button"
             aria-label={dealing ? 'Face down' : card.rank + ' of ' + SUIT_NAMES[card.suit] + (isFromKitty ? ', from kitty' : '')}
-            aria-pressed={kittyMode ? isDiscarding : undefined}
+            ref={previewCard === card ? selected : null}
+            data-card-id={card.id}
+            aria-pressed={kittyMode ? isDiscarding : playable ? previewCard === card : undefined}
+            onPointerDown={event => {
+              if (!event.isPrimary) return;
+              touch.current = null;
+              if (!playable || event.pointerType === 'mouse') return;
+              touch.current = { pointerId: event.pointerId, x: event.clientX, confirm: preview === card.id };
+              setPreview(card.id);
+            }}
             disabled={kittyMode ? kittyDiscards.length === 4 && !isDiscarding : !playable}
             key={card.id}
             className={`hand-card
@@ -434,10 +481,13 @@ function GameTable({ state, tweaks, tools }) {
               phase={phase} pattern={tweaks.cardBack} hand={hand}
               legalIds={legalIds}
               isMyTurn={isMyTurn}
-              onPlay={(card, button, angle) => {
-              playSource.current = { id: card.id, rect: button.getBoundingClientRect(), width: button.offsetWidth, angle: angle + 'deg' };
-              onPlayMine(card);
-            }}
+              onPlay={(card, button) => {
+                playSource.current = {
+                  id: card.id, rect: button.getBoundingClientRect(), width: button.offsetWidth,
+                  angle: button.style.getPropertyValue('--fan-angle'),
+                };
+                onPlayMine(card);
+              }}
               kittyMode={phase === 'kitty' && contract?.declarer === mySeat}
               kittyDiscards={kittyDiscards}
               onToggleDiscard={toggleDiscard}
