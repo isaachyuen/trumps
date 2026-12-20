@@ -4,6 +4,9 @@
 
 ### Latest changes
 
+- The desktop player row now sits under the fan. The crown tilts left of the avatar and the turn prompt follows the score. Compact phones keep separate prompt positions for touch clearance. Check long names and touch previews on a physical tablet.
+- PRs #39 and #40 put trump and bid choices directly on the felt, show the trick target on the bid button and enlarge opponents’ face-down hands.
+
 - The eligible declarer sees the kitty sorted into the 16-card fan during trump choice and reveal. Gold dots mark the four additions. Only discard mode accepts selections. At 1458 × 1261 the fan uses 139px cards and the avatar sits closer to the arc.
 
 - Hosts can change Best of (3, 5, 7 hands) in the lobby before starting. The choice carries over from the home screen and is sent when starting the match.
@@ -13,14 +16,14 @@
 - Pick from 31 portraits beside the home name field or in the lobby. The server validates and preserves the chosen portrait across seat transfers. Update the Node process as well as the browser when deploying.
 - The Table menu floats over the felt. Gold ring marks the turn, crown marks the caller, ivory D marks the dealer. The contract and score follow the caller. The defending total appears at your seat if defending, otherwise East.
 
-- Bids and passes appear by each seat. Gold marks the leader. The local bid panel repeats the high bid except on short landscape screens. The crest is a solid spade.
+- Bids and passes appear by each seat. Gold marks the leader. The local bid panel repeats the high bid. The crest is a solid spade.
 
 - The winning bid level stays beside trump. The three-second reveal shows the winning bid and any closing pass. Caller stays at the seat.
 - Seat colors follow the viewer’s positions in the bid panel and name badges. North is violet, East coral, South gold and West blue.
 - The stack uses the table card width and sits in front of the dealer, offset toward their left hand. Verified all 48 starting centers against all four dealer positions at 2030 × 1208. Check the motion on a real phone next.
 
 - Last report was East passing after North dealt on an older-looking tab. Local port 8001 serves the updated engine. Fresh solo games use the mandatory bot opener from #29. Seed 1 covers East opening 3 Low after North deals. Humans can still pass.
-- The 2030 × 1208 window is below 1.9:1. Large desktops from 1500 × 900 now also get the larger face-down hands and centered layout. Browser checks cover the reported size. No further Ponytail pass requested this session.
+- The 2030 × 1208 window is below 1.9:1. Large desktops from 1500 × 900 now also get the larger face-down hands and centered layout. Browser checks cover the reported size.
 
 
 - Table → Four-color deck defaults on. Clubs are green, diamonds blue, hearts red and spades black. The checkbox restores classic colors and saves locally. Check real-device contrast and side-by-side selection with Isaac.
@@ -187,7 +190,7 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 - Before further animation tuning, try a real phone on the same LAN. Check the fan when rotating mid-deal and the transition when reconnecting during a deal. Flights use server elapsed time on reconnect and remeasure their targets on resize. A normal-speed Chromium handoff resumed with 21 of 48 cards still in flight or queued.
 - Table now shows the last completed trick in play order, with the lead and winner marked. The engine retains playedCards for bots and sends lastTrick in the public projection. A new hand clears it.
 - The first bidder sees an eligible kitty preview inside Choose trump. Four gold dots mark incoming cards. The discard tray shows the actual selections and lets the player return one before confirming. Verified compact layouts at 320 × 568 and 568 × 320.
-- Turn prompts distinguish leading, following suit and playing any card. The previous trick is first in the Table menu. Turn and trick prompts replace the South badge during play, moving beside the trick in short landscape layouts.
+- Turn prompts distinguish leading, following suit and playing any card. The previous trick is first in the Table menu. Short landscape screens keep the prompt beside the trick.
 - The trump announcement keeps the hand visible. Finishing a bot kitty exchange goes straight to the usual bot play timer, with no extra toast delay. Real-device review should include the smallest phone in the group, particularly with long names and a disconnect notice visible.
 - TrickZone in client/table.jsx animates only new plays. A local play starts at the selected button's measured center. Other plays use the visible hand, seat or top edge. The fan stays anchored at its center as gaps close.
 - Collection uses the existing engine timing. The winner stays on top as the four cards gather, then the stack slides toward that seat. Reduced motion skips both flights. Browser tests cover the play origin and stack midpoint. Manual Chromium checks covered all four destinations at 1024 × 720, 320 × 568 and 568 × 320. Try a real phone before adjusting timing further.

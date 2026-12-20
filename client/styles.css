@@ -1121,7 +1121,20 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .seat-east { left:93%; }
 .seat-north,.seat-south { left:50%; transform:translateX(-50%); flex-direction:row; gap:14px; }
 .seat-north { top:10px; }
-.seat-south { bottom:10px; }
+.player-row { display:contents; }
+@media (min-width:761px) and (orientation:portrait), (orientation:landscape) and (min-height:571px) {
+  .player-row {
+    position:absolute; left:50%; transform:translate(-50%,50%);
+    bottom:max(76px, var(--hand-rise,0px)); z-index:5;
+    display:flex; align-items:center; gap:18px; width:max-content;
+  }
+  .player-row .seat-south, .stage .player-row .action-bar {
+    position:static; transform:none;
+  }
+  .stage .player-row .action-bar { max-width:240px; }
+  .seat-south .caller { left:-33%; bottom:65%; transform:rotate(-24deg); }
+  .stage:has(.tap-hint) .player-row { bottom:max(40px, calc(var(--hand-rise,0px) - 36px)); }
+}
 .seat-north .caller { left:-31%; bottom:68%; transform:rotate(-25deg); }
 .seat-north .identity,.seat-south .identity { display:flex; align-items:center; gap:12px; }
 .seat-south .seat-score,.seat-north .seat-score { border-left:1px solid #ffda8577; padding-left:12px; }
@@ -1129,13 +1142,11 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .stage .player-hand-zone { bottom:max(102px,calc(50px + var(--hand-rise,0px))); }
 .stage[data-phase="play"] .action-bar { bottom:max(66px,calc(16px + var(--hand-rise,0px))); }
 @media(min-width:901px) and (min-height:960px) {
-  .seat-south { bottom:clamp(10px, var(--hand-rise) - 60px, 100px); }
-  .seat-south .identity,.seat-north .identity { display:grid; gap:5px; }
-  .seat-south .seat-score,.seat-north .seat-score,.seat-north .seat-bid,.seat-south .seat-bid { position:absolute; left:calc(100% + 15px); }
+  .seat-north .identity { display:grid; gap:5px; }
+  .seat-north .seat-score,.seat-north .seat-bid { position:absolute; left:calc(100% + 15px); }
   .seat-south .seat-bid,.seat-north .seat-bid { white-space:nowrap; }
-  .seat-south em,.seat-north em { position:absolute; left:calc(100% + 15px); top:65%; }
+  .seat-north em { position:absolute; left:calc(100% + 15px); top:65%; }
   .stage .opp-hand.north { top:calc(6dvh + 46px); scale:1; }
-  .stage[data-phase="play"] .action-bar { bottom:30px; left:calc(50% - 185px); max-width:210px; }
 }
 @media(max-width:900px), (max-height:959px) {
   .stage .opp-hand.north { top:max(62px,7.4dvh); scale:.74; }
