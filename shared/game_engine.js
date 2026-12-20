@@ -21,7 +21,6 @@
     collectComplete: 1680,
     redeal: 1600,
     advanceRound: 2800,
-    clearToast: 1400,
   };
 
   function buildDeck() {
@@ -569,11 +568,10 @@
       ...state,
       hands: { ...state.hands, [seat]: sortHand(combined.filter(card => !discarded.has(card.id))) },
       kittyRevealed: false,
-      toast: `${state.seatNames[seat] || seat} took the kitty`,
       phase: 'play',
       turn: seat,
       turnStart: now,
-      pendingTimer: schedule('clear_toast', DELAYS.clearToast, now),
+      pendingTimer: null,
     };
   }
 
@@ -670,9 +668,6 @@
           ...roundState(timer.roundDealer, deal(NEXT[timer.roundDealer], rng), now),
         },
       };
-    }
-    if (timer.type === 'clear_toast') {
-      return { state: scheduleAutomation({ ...state, toast: null, pendingTimer: null }, now) };
     }
     return { error: 'Unknown scheduled transition.' };
   }
