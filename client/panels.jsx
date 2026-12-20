@@ -5,33 +5,27 @@ const { bidGreaterThan } = window.TrumpsGameEngine;
 const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
 function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, contract, leadSuit, hand, seatName }) {
+  const name = seat => <span className="turn-name">{seatName(seat)}</span>;
   let text;
   if (phase === 'dealing') {
-    text = dealer === mySeat ? 'You deal' : seatName(dealer) + ' deals';
-  } else if (phase === 'chooseTrump') {
-    if (contract.declarer !== mySeat) return <div className="action-bar">{seatName(contract.declarer)} is choosing trump</div>;
-    return null;
+    text = dealer === mySeat ? 'You deal' : <>{name(dealer)} deals</>;
+  } else if (phase === 'chooseTrump' || phase === 'kitty') {
+    if (contract.declarer === mySeat) return null;
+    text = <>{name(contract.declarer)} {phase === 'kitty' ? 'is taking the kitty' : 'is choosing trump'}</>;
   } else if (phase === 'reveal') {
     return null;
-  } else if (phase === 'kitty') {
-    if (contract?.declarer === mySeat) {
-      return null;
-    } else {
-      text = `${seatName(contract?.declarer)} is taking the kitty…`;
-    }
   } else if (collectingSeat) {
-    text = collectingSeat === mySeat ? 'You won the trick' : seatName(collectingSeat) + ' won the trick';
+    text = collectingSeat === mySeat ? 'You won the trick' : <>{name(collectingSeat)} won the trick</>;
   } else if (isMyTurn) {
     if (!leadSuit) text = 'Your lead';
     else if (hand.some(card => card.suit === leadSuit)) text = 'Follow ' + SUIT_NAMES[leadSuit].toLowerCase() + ' ' + leadSuit;
     else text = 'Play any card';
   } else {
-    text = `Waiting for ${seatName(turn)}…`;
+    text = <>Waiting for {name(turn)}</>;
   }
   return (
-    <div className="action-bar" role="status">
-      <span className="status-pip" />
-      <span style={{ marginRight: 8 }}>{text}</span>
+    <div className={isMyTurn ? 'action-bar your-turn' : 'action-bar'} role="status">
+      {text}
     </div>
   );
 }
@@ -49,7 +43,7 @@ function KittyPanel({ selected, onUndo, onConfirm }) {
   return (
     <div className="kitty-panel">
       <div className="kp-header">
-        <strong>{ready ? 'Check your discards' : 'Choose four discards'}</strong>
+        <strong>{ready ? 'Check discards' : 'Discard four'}</strong>
         <span role="status">{selected.length ? selected.length + ' of 4' : <span className="kitty-key">From kitty</span>}</span>
       </div>
       <div className="kp-body">
@@ -65,7 +59,7 @@ function KittyPanel({ selected, onUndo, onConfirm }) {
           })}
         </div>
         <button className={`kp-confirm ${ready ? 'ready' : ''}`} disabled={!ready} onClick={onConfirm}>
-          Discard four
+          Confirm discards
         </button>
       </div>
     </div>

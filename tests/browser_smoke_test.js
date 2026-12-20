@@ -179,6 +179,7 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.trump-picker')");
     await waitFor(localApp, "document.querySelectorAll('.kitty-preview b').length === 4");
     await click(localApp, '.tp-suits button');
+    await waitFor(localApp, "document.querySelector('.trump-reveal')?.textContent.includes('Spades are trump') && document.querySelector('.trump-reveal').textContent.includes('Your team needs 12 tricks')");
     await waitFor(localApp, "document.querySelector('.kp-confirm')");
     await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 16 && [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().left >= 0 && card.getBoundingClientRect().right <= innerWidth)");
     await evalValue(localApp, "[...document.querySelectorAll('.hand-card')].slice(0,4).forEach(card => card.click())");
@@ -189,7 +190,9 @@ async function main() {
     await click(localApp, '.hand-card');
     await click(localApp, '.kp-confirm');
     await waitFor(localApp, "document.querySelector('.hand-card.playable')");
-    await waitFor(localApp, "document.querySelector('.action-bar').textContent.includes('Your lead')");
+    await waitFor(localApp, "document.querySelector('.action-bar.your-turn')?.textContent.includes('Your lead')");
+    assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
+    assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
     await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     for (const index of [0, 1]) {
       const point = await evalValue(localApp, `(() => {

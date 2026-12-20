@@ -109,7 +109,10 @@ function TopBar({ state, tools }) {
       <div className="table-progress">
         {phase === 'play' ? (
           <>
-            <strong>{contract.suit} {contract.mode === 'low' ? 'Low' : 'High'}</strong>
+            <strong>
+              <b className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
+              {contract.mode === 'low' ? 'Low' : 'High'}
+            </strong>
             <span>{contract.team === us ? 'Us' : 'Them'} {tricks[contract.team]} / {contract.level + 5} tricks</span>
           </>
         ) : (
@@ -122,17 +125,6 @@ function TopBar({ state, tools }) {
           <form method="dialog"><button>Close</button></form>
           <h2 id="table-title">{isRemoteClient ? 'Room ' + multiplayer.room.code : 'Solo game'}</h2>
           <p>Hand {round} · Best of {matchHands}</p>
-          <table>
-            <thead><tr><th>Team</th><th>Hands</th><th>Tricks</th><th>Points</th></tr></thead>
-            <tbody>{[us, them].map(team => (
-              <tr key={team}>
-                <th>{team === us ? 'Us' : 'Them'}<small>{teamLabel(team, seatName)}</small></th>
-                <td>{handsWon[team]}</td><td>{tricks[team]}</td><td>{teamScore[team]}</td>
-              </tr>
-            ))}</tbody>
-          </table>
-          {contract && <p>{seatName(contract.declarer)} bid {contract.level} {contract.mode}
-            {contract.suit && ' · ' + SUIT_NAMES[contract.suit] + ' are trump'}</p>}
           {state.lastTrick && <section className="last-trick">
             <h3>Last trick</h3>
             <ol>
@@ -145,6 +137,17 @@ function TopBar({ state, tools }) {
               ))}
             </ol>
           </section>}
+          <table>
+            <thead><tr><th>Team</th><th>Hands</th><th>Tricks</th><th>Points</th></tr></thead>
+            <tbody>{[us, them].map(team => (
+              <tr key={team}>
+                <th>{team === us ? 'Us' : 'Them'}<small>{teamLabel(team, seatName)}</small></th>
+                <td>{handsWon[team]}</td><td>{tricks[team]}</td><td>{teamScore[team]}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+          {contract && <p>{seatName(contract.declarer)} bid {contract.level} {contract.mode}
+            {contract.suit && ' · ' + SUIT_NAMES[contract.suit] + ' are trump'}</p>}
           {tools}
           {isRemoteClient && <SeatCode session={multiplayer} />}
           <a href="/" onClick={event => {
@@ -338,6 +341,7 @@ function GameTable({ state, tweaks, tools }) {
         )}
 
         {Object.entries(viewSeats).map(([position, seat]) => (
+          (phase !== 'play' || seat !== mySeat) &&
           <Seat key={seat} pos={position} name={seat === mySeat ? 'You' : seatName(seat)}
             active={activeSeat === seat} dealer={dealer === seat} />
         ))}
@@ -420,20 +424,13 @@ function GameTable({ state, tweaks, tools }) {
 
         {/* Contract reveal */}
         {phase === 'reveal' && contract && (
-          <div className="trump-reveal">
-            <div className="trump-reveal-card">
-              <div className="reveal-label">Contract</div>
-              <div className={`contract-display ${contract.suit === '♥' || contract.suit === '♦' ? 'red' : ''}`}>
-                <span className="contract-level">{contract.level}</span>
-                <span className="contract-suit">{contract.suit}</span>
-                <span className="contract-mode">{contract.mode === 'low' ? 'L' : 'H'}</span>
-              </div>
-              <div className="reveal-name">
-                {seatName(contract.declarer)} {contract.declarer === mySeat ? 'declare' : 'declares'} •
-                {' '}{contract.mode === 'low' ? 'Low' : 'High'} {SUIT_NAMES[contract.suit]} are trumps
-              </div>
-              <div className="reveal-sub">Need {contract.level + 5} tricks to make</div>
-            </div>
+          <div className="trump-reveal" role="status">
+            <span>{contract.declarer === mySeat ? 'You' : seatName(contract.declarer)} bid {contract.level} {contract.mode === 'low' ? 'Low' : 'High'}</span>
+            <strong>
+              <b className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} aria-hidden="true">{contract.suit}</b>
+              {SUIT_NAMES[contract.suit]} are trump
+            </strong>
+            <span>{contract.team === TEAM[mySeat] ? 'Your' : 'Their'} team needs {contract.level + 5} tricks</span>
           </div>
         )}
 

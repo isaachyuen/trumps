@@ -152,8 +152,7 @@ function testSeatHandoff() {
   state = runScheduled(engine.setHumanSeats(state, others), 3000, rng);
   assert.strictEqual(state.hands[seat].length, 12);
   assert.strictEqual(new Set(state.hands[seat].map(card => card.id)).size, 12);
-  assert.strictEqual(state.pendingTimer.type, 'clear_toast');
-  state = runScheduled(state, 4000, rng);
+  assert.strictEqual(state.toast, null);
   assert.strictEqual(state.pendingTimer.type, 'bot_play');
   state = engine.setHumanSeats(state, engine.SEATS);
   assert.strictEqual(state.pendingTimer, null);

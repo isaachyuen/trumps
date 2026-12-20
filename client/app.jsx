@@ -64,7 +64,7 @@ function useTableTools(game) {
         <p>High favors higher cards, Low favors lower cards. Aces are strongest in both. The winner leads next.</p>
         <h3>4. Win the hand</h3>
         <p>Reach your target to win the hand. If the target becomes impossible, defenders win. In a best of three, the first team to win two hands wins.</p>
-        <p>Click a playable card or use Tab and Enter. On touch screens, tap to preview and tap again to play. When discarding, tap once to select or deselect.</p>
+        <p>Click a playable card or use Tab and Enter. On touch screens, tap to preview and tap again to play. Tap a discard to put it back before confirming. Open Table to see who played each card in the last trick.</p>
       </dialog>
     </div>
   );
