@@ -456,6 +456,14 @@ function GameTable({ state, tweaks, tools }) {
     onPlayMine, onMyBid, onChooseTrump, toggleDiscard, confirmKittyDiscard,
   } = state;
 
+  const finished = phase === 'roundEnd' || phase === 'matchEnd';
+  const renderSeat = position => {
+    const seat = viewSeats[position];
+    const avatar = isRemoteClient ? multiplayer.room.seats[seat]?.avatar || seatName(seat) :
+      seat === mySeat ? preferredAvatar() : seatName(seat);
+    return <Seat key={seat} state={state} pos={position} seat={seat} avatar={avatar} />;
+  };
+
   return (
     <div className={isRemoteClient ? "app remote-table" : "app"}>
       <TableMenu tools={tools} state={state} />
@@ -479,10 +487,7 @@ function GameTable({ state, tweaks, tools }) {
           </>
         )}
 
-        {Object.entries(viewSeats).map(([position, seat]) => (
-          <Seat key={seat} state={state} pos={position} seat={seat} avatar={isRemoteClient ? multiplayer.room.seats[seat]?.avatar || seatName(seat) :
-            seat === mySeat ? preferredAvatar() : seatName(seat)} />
-        ))}
+        {['west', 'north', 'east'].map(renderSeat)}
 
         {phase === 'dealing' && <DealingAnimation remoteState={multiplayer.gameState} dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}
 
@@ -541,20 +546,25 @@ function GameTable({ state, tweaks, tools }) {
           />
         )}
 
-        {phase === 'roundEnd' || phase === 'matchEnd' ? <HandResult state={state} /> : phase !== 'bidding' && (
-          <ActionBar
-            phase={phase}
-            turn={turn}
-            dealer={dealer}
-            mySeat={mySeat}
-            isMyTurn={isMyTurn}
-            leadSuit={trickPlays[0]?.card.suit}
-            hand={hand}
-            collectingSeat={collectingSeat}
-            contract={contract}
-            seatName={seatName}
-          />
-        )}
+        <div className="player-row">
+          {renderSeat('south')}
+          {!finished && phase !== 'bidding' && (
+            <ActionBar
+              phase={phase}
+              turn={turn}
+              dealer={dealer}
+              mySeat={mySeat}
+              isMyTurn={isMyTurn}
+              leadSuit={trickPlays[0]?.card.suit}
+              hand={hand}
+              collectingSeat={collectingSeat}
+              contract={contract}
+              seatName={seatName}
+            />
+          )}
+        </div>
+
+        {finished && <HandResult state={state} />}
 
         {/* Contract reveal */}
         {phase === 'reveal' && contract && (

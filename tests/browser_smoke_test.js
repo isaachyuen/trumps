@@ -284,6 +284,16 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.seat-south .caller') && document.querySelectorAll('.seat-score').length === 2");
     assert.match(await evalValue(localApp, "document.querySelector('.contract').textContent"), /7 Low/);
     await waitFor(localApp, "document.querySelector('.seat-south .seat-score').textContent.includes('Us · 0/12') && document.querySelector('.seat-east .seat-score').textContent.includes('Them · 0 tricks')");
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 720, deviceScaleFactor: 1, mobile: false });
+    await waitFor(localApp, `(() => {
+      const box = selector => document.querySelector(selector).getBoundingClientRect();
+      const score = box('.seat-south .seat-score');
+      const prompt = box('.action-bar');
+      const token = box('.seat-south .token');
+      return token.bottom < innerHeight - 40 && token.top > box('.player-hand').bottom &&
+        prompt.left > score.right && Math.abs(prompt.top + prompt.bottom - score.top - score.bottom) < 2;
+    })()`);
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
       const r = card.getBoundingClientRect();
       return { x: r.left + 14, y: r.top + r.height / 2 };
