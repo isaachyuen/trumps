@@ -204,12 +204,37 @@ async function main() {
       await waitFor(localApp, `document.querySelector('.tap-hint') && document.querySelectorAll('.hand-card.playable')[${index}].classList.contains('preview')`);
     }
     await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
+    // The first play should leave the selected end of the fan, not the table center.
+    await localApp.send('Emulation.setEmulatedMedia', { features: [] });
     await evalValue(localApp, "document.querySelector('.hand-card.playable').focus()");
+    const origin = await evalValue(localApp, `(() => {
+      const r = document.activeElement.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })()`);
     await localApp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'Enter', code: 'Enter', text: '\r', windowsVirtualKeyCode: 13 });
     await localApp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 });
     await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 11 && document.querySelector('.trick-card.south')");
 
+    const start = await evalValue(localApp, `(() => {
+      const card = document.querySelector('.trick-card.south');
+      card.getAnimations()[0].currentTime = 0;
+      const r = card.getBoundingClientRect();
+      return [r.left + r.width / 2, r.top + r.height / 2];
+    })()`);
+    assert.ok(Math.hypot(start[0] - origin[0], start[1] - origin[1]) < 2);
     await waitFor(localApp, "document.querySelector('.trick-card.winner') && document.querySelector('.action-bar').textContent.includes('won the trick') && !document.querySelector('.toast')");
+    await waitFor(localApp, "document.querySelectorAll('.trick-card.collecting').length === 4");
+    assert.ok(await evalValue(localApp, `(() => {
+      const zone = document.querySelector('.trick-zone').getBoundingClientRect();
+      return [...document.querySelectorAll('.trick-card')].every(card => {
+        const flight = card.getAnimations().find(a => a.effect.getTiming().fill === 'forwards');
+        if (!flight) return false;
+        flight.currentTime = flight.effect.getTiming().duration * .47;
+        const r = card.getBoundingClientRect();
+        return Math.abs(r.left + r.width / 2 - zone.left - zone.width / 2) < 6 &&
+          Math.abs(r.top + r.height / 2 - zone.top - zone.height / 2) < 6;
+      });
+    })()`), 'cards meet in one stack before collection');
     // Let bots finish in memory so this test can also exercise the rematch.
     await evalValue(localApp, `(() => {
       const engine = window.TrumpsGameEngine;

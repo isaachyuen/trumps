@@ -211,7 +211,7 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
           else if (event.nativeEvent.pointerType === 'touch' && preview !== card.id) setPreview(card.id);
           else {
             setPreview(null);
-            onPlay(card);
+            onPlay(card, event.currentTarget, angle);
           }
         };
 
@@ -228,9 +228,8 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
               ${isDiscarding ? 'kitty-selected' : ''}
               ${isFromKitty ? 'kitty-fresh' : ''}`}
             style={{
-              left: 0,
               zIndex: i,
-              '--fan-x': `calc((${width} - var(--card-w)) * ${fraction})`,
+              '--fan-x': `calc((${width} - var(--card-w)) * ${fraction - .5})`,
               '--fan-y': `calc(${lift}px * var(--fan-depth, 1))`,
               '--flip-delay': i * 16 + 'ms',
               '--fan-angle': `${angle}deg`,
@@ -309,7 +308,81 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
   </div>;
 }
 
+function TrickZone({ plays, collecting, winner, viewPos, source }) {
+  const zone = React.useRef(null);
+  const previousCount = React.useRef(plays.length);
+  React.useLayoutEffect(() => {
+    const added = plays.length > previousCount.current;
+    previousCount.current = plays.length;
+    const area = zone.current;
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    if ((!added && !collecting) || reduced.matches || !area.animate) return;
+
+    const stage = area.closest('.stage');
+    const position = viewPos(collecting ? winner : plays.at(-1).seat);
+    const south = position === 'south';
+    const hand = stage.querySelector(south ? '.player-hand' : '.opp-hand.' + position);
+    const center = rect => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    const handBox = hand.getBoundingClientRect();
+    const seat = stage.querySelector('.seat-' + position);
+    // Compact tables can hide both the opponent hand and the north label.
+    const target = handBox.width ? center(handBox) : seat?.offsetWidth
+      ? center(seat.getBoundingClientRect())
+      : { x: center(area.getBoundingClientRect()).x, y: stage.getBoundingClientRect().top };
+    const move = (x, y) => x + 'px ' + y + 'px';
+
+    if (!collecting) {
+      const card = area.lastElementChild;
+      const end = center(card.getBoundingClientRect());
+      const picked = south && source.current?.id === plays.at(-1).card.id ? source.current : null;
+      source.current = null;
+      const start = picked ? center(picked.rect) : target;
+      const dx = start.x - end.x;
+      const dy = start.y - end.y;
+      const angle = parseFloat(getComputedStyle(card).rotate);
+      card.animate([
+        { translate: move(dx, dy), rotate: picked?.angle || (angle + Math.sign(dx || 1) * 7) + 'deg',
+          scale: picked ? picked.width / card.offsetWidth : .48, opacity: picked ? 1 : .35 },
+        { translate: move(dx * .4, dy * .4 - 12), scale: 1.035, opacity: 1, offset: .62 },
+        { translate: '0px 0px', scale: 1, opacity: 1 }
+      ], { duration: 330, easing: 'cubic-bezier(.25,.37,.32,1)' });
+    } else {
+      // Square the trick first, then carry it as one packet toward the winner.
+      const pile = center(area.getBoundingClientRect());
+      const { collectStart, collectComplete } = window.TrumpsGameEngine.DELAYS;
+      const duration = collectComplete - collectStart - 30;
+      const cards = Array.from(area.children, card => ({
+        card, from: center(card.getBoundingClientRect()), angle: getComputedStyle(card).rotate,
+      }));
+      cards.forEach(({ card, from, angle }, i) => {
+        const x = pile.x - from.x + (i - 1.5) * 2;
+        const y = pile.y - from.y + (i - 1.5) * 2;
+        const stack = { translate: move(x, y), rotate: (i - 1.5) * 3 + 'deg' };
+        card.animate([
+          { translate: '0px 0px', rotate: angle, easing: 'ease-in-out' },
+          { ...stack, offset: .42 },
+          { ...stack, offset: .51, scale: 1, easing: 'cubic-bezier(.4,0,.6,1)' },
+          { opacity: 1, offset: .76 },
+          { translate: move(x + target.x - pile.x, y + target.y - pile.y),
+            rotate: (i - 1.5) * 3 + (position === 'west' ? -9 : 9) + 'deg', scale: .7, opacity: 0 }
+        ], { duration, fill: 'forwards' });
+      });
+    }
+  }, [plays.length, collecting]);
+
+  return (
+    <div ref={zone} className="trick-zone" aria-hidden="true">
+      {plays.map(({ seat, card }) => (
+        <div key={card.id} className={`trick-card ${viewPos(seat)} ${seat === winner ? 'winner' : ''} ${collecting ? 'collecting' : ''}`}>
+          <CardFace rank={card.rank} suit={card.suit} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function GameTable({ state, tweaks, tools }) {
+  const playSource = React.useRef(null);
   const {
     multiplayer, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, contract, bids,
     bidTurn, trickPlays, collecting, collectingSeat, turn, toast, dealer,
@@ -352,16 +425,8 @@ function GameTable({ state, tweaks, tools }) {
           {phase === 'play' && trickPlays.map(({seat, card}) => seatName(seat) + ' played ' + card.rank + ' of ' + SUIT_NAMES[card.suit]).join('. ')}
           {toast}
         </div>
-        <div className="trick-zone" aria-hidden="true">
-          {trickPlays.map(p => (
-            <div
-              key={p.card.id}
-              className={`trick-card ${viewPos(p.seat)} ${p.seat === collectingSeat ? "winner" : ""} ${collecting ? `collecting to-${viewPos(collectingSeat)}` : ''}`}
-            >
-              <CardFace rank={p.card.rank} suit={p.card.suit} />
-            </div>
-          ))}
-        </div>
+        <TrickZone plays={trickPlays} collecting={collecting} winner={collectingSeat}
+          viewPos={viewPos} source={playSource} />
 
         {showHands && (
           <div className="player-hand-zone">
@@ -369,7 +434,10 @@ function GameTable({ state, tweaks, tools }) {
               phase={phase} pattern={tweaks.cardBack} hand={hand}
               legalIds={legalIds}
               isMyTurn={isMyTurn}
-              onPlay={onPlayMine}
+              onPlay={(card, button, angle) => {
+              playSource.current = { id: card.id, rect: button.getBoundingClientRect(), width: button.offsetWidth, angle: angle + 'deg' };
+              onPlayMine(card);
+            }}
               kittyMode={phase === 'kitty' && contract?.declarer === mySeat}
               kittyDiscards={kittyDiscards}
               onToggleDiscard={toggleDiscard}
