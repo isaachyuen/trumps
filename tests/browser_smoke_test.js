@@ -182,10 +182,24 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.trump-reveal')?.textContent.includes('Spades are trump') && document.querySelector('.trump-reveal').textContent.includes('Your team needs 12 tricks')");
     await waitFor(localApp, "document.querySelector('.kp-confirm')");
     await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 16 && [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().left >= 0 && card.getBoundingClientRect().right <= innerWidth)");
-    await evalValue(localApp, "[...document.querySelectorAll('.hand-card')].slice(0,4).forEach(card => card.click())");
+    await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const centerOf = (selector, index = 0) => evalValue(localApp, `(() => {
+      const r = document.querySelectorAll('${selector}')[${index}].getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    const touch = (type, ...touchPoints) => localApp.send('Input.dispatchTouchEvent', { type, touchPoints });
+    const tap = async point => {
+      await touch('touchStart', point);
+      await touch('touchEnd');
+    };
+    assert.ok(await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].every(card => {
+      const r = card.getBoundingClientRect();
+      return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('button') === card;
+    })`));
+    for (const index of [0, 1, 8, 15]) await tap(await centerOf('.hand-card', index));
     await waitFor(localApp, "document.querySelectorAll('.hand-card[aria-pressed=true]').length === 4");
     await waitFor(localApp, "document.querySelectorAll('button.kp-card').length === 4 && !document.querySelector('.kp-confirm').disabled");
-    await click(localApp, 'button.kp-card');
+    await tap(await centerOf('button.kp-card'));
     await waitFor(localApp, "document.querySelector('.kp-confirm').disabled && document.querySelector('.hand-card').ariaPressed === 'false'");
     await click(localApp, '.hand-card');
     await click(localApp, '.kp-confirm');
@@ -193,16 +207,21 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.action-bar.your-turn')?.textContent.includes('Your lead')");
     assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
     assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
-    await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
+    const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
+      const r = card.getBoundingClientRect();
+      return { x: r.left + 14, y: r.top + r.height / 2 };
+    })`);
     for (const index of [0, 1]) {
-      const point = await evalValue(localApp, `(() => {
-        const r = document.querySelectorAll('.hand-card.playable')[${index}].getBoundingClientRect();
-        return { x: r.left + 15, y: r.top + r.height / 2 };
-      })()`);
-      await localApp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
-      await localApp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await waitFor(localApp, `document.querySelector('.tap-hint') && document.querySelectorAll('.hand-card.playable')[${index}].classList.contains('preview')`);
+      await tap(fan[index]);
+      await waitFor(localApp, `document.querySelectorAll('.hand-card')[${index}].classList.contains('preview')`);
     }
+    await touch('touchStart', fan[1]);
+    await touch('touchMove', fan[8]);
+    await touch('touchEnd');
+    await waitFor(localApp, `document.querySelectorAll('.hand-card')[8].ariaPressed === 'true' &&
+      document.querySelector('.confirm-play').textContent.includes(document.querySelector('.preview').dataset.cardId)`);
+    await tap(await centerOf('.tap-hint button'));
+    await waitFor(localApp, "!document.querySelector('.preview') && document.querySelectorAll('.hand-card').length === 12");
     await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: false });
     // The first play should leave the selected end of the fan, not the table center.
     await localApp.send('Emulation.setEmulatedMedia', { features: [] });
