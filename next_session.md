@@ -2,10 +2,10 @@
 
 ## Latest playtest handoff
 
-- PR #29 merged the playtest fixes. During play, the caller appears beside trump (above it on phones), including when the local player called.
+- PR #29 merged the playtest fixes. The caller marker from #30 has moved from the header to the opponent’s name badge or your action bar (“You called”). Short landscape screens place the North caller opposite the action bar.
 
 - Table → Four-color deck defaults on. Clubs are green, diamonds blue, hearts red and spades black. The checkbox restores classic colors and saves locally. Check real-device contrast and side-by-side selection with Isaac.
-- Bid prompt reads “Opening bid”. Desktop fan ends tilt up to 13 degrees. East and West align with the trick center. Hovering a card must never obscure the next rank.
+- Bid prompt reads “Opening bid”. The individual cards rotate up to 28 degrees at each end, independently of the arc height. East and West align with the trick center. Hovering a card must never obscure the next rank.
 - The existing playtest tab at http://127.0.0.1:8001/ was left alone. Reload after finishing the hand to pick up client changes. Restart the local Node server when no multiplayer room is active to pick up shared engine changes.
 - Next manual checks are a real phone and a short ultrawide window under 760px tall, where the larger hand stays off for clearance. Keep the UI sparse.
 

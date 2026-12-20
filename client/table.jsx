@@ -114,7 +114,6 @@ function TopBar({ state, tools }) {
         {phase === 'play' ? (
           <>
             <strong>
-              <span className="caller"><span>{contract.declarer === mySeat ? 'You' : seatName(contract.declarer)}</span> called</span>
               <b data-suit={contract.suit} className={['♥', '♦'].includes(contract.suit) ? 'red' : ''} role="img" aria-label={SUIT_NAMES[contract.suit] + ' trump'}>{contract.suit}</b>
               {contract.mode === 'low' ? 'Low' : 'High'}
             </strong>
@@ -175,11 +174,12 @@ function TopBar({ state, tools }) {
   );
 }
 
-function Seat({ pos, name, active, dealer }) {
+function Seat({ pos, name, active, dealer, caller }) {
   return (
     <div className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
       <div className="player-name">
         <span>{name}</span>
+        {caller && <b className="caller">Caller</b>}
         {dealer && <small title="Dealer">D</small>}
       </div>
     </div>
@@ -208,8 +208,8 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
   const total = hand.length;
   const gaps = Math.max(0, total - 1);
   const width = `min(calc(100vw - 44px), calc(var(--card-w) + var(--fan-step, 42px) * ${gaps}))`;
-  const tilt = Math.min(13, gaps * 1.2);
-  const depth = Math.min(16, gaps * 42 * Math.tan(tilt * Math.PI / 180) / 4);
+  const tilt = Math.min(28, gaps * 3);
+  const depth = Math.min(16, gaps * gaps * .22);
 
   // A slide previews only. Hit-test the middle of the fan even when a card lifts.
   function slide(event) {
@@ -479,7 +479,7 @@ function GameTable({ state, tweaks, tools }) {
         {Object.entries(viewSeats).map(([position, seat]) => (
           (phase !== 'play' || seat !== mySeat) &&
           <Seat key={seat} pos={position} name={seat === mySeat ? 'You' : seatName(seat)}
-            active={activeSeat === seat} dealer={dealer === seat} />
+            active={activeSeat === seat} dealer={dealer === seat} caller={phase === 'play' && contract.declarer === seat} />
         ))}
 
         {phase === 'dealing' && <DealingAnimation remoteState={multiplayer.gameState} dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}

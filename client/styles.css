@@ -1303,11 +1303,13 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 [data-four-colors] .app :is(.card-face.diamonds, [data-suit="♦"]) { color:var(--diamond-ink,#1756ab); }
 .table-progress, .trump-reveal { --club-ink:#82e8b2; --diamond-ink:#91caff; }
 
-.caller { display:flex; gap:.28em; font-weight:500; }
-.caller span { max-width:16vw; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-@media (max-width:760px) {
-  .table-progress strong { display:grid; grid-template-columns:auto auto; justify-content:center; gap:0 4px; }
-  .caller { grid-column:1 / -1; justify-content:center; font-size:11px; }
-  .caller span { max-width:13vw; }
-  .table-progress strong b { justify-self:end; font-size:19px; }
+
+.caller { color:#f5d38b; font-size:11px; white-space:nowrap; }
+.active .caller, .your-turn .caller { color:inherit; }
+.action-bar .caller { padding-right:7px; margin-right:3px; border-right:1px solid currentColor; }
+.stage .seat-north:has(.caller) { display:flex; }
+@media (orientation:landscape) and (max-height:570px) {
+  .stage .seat-north:has(.caller) { left:auto; right:8px; top:50%; transform:translateY(-50%); }
+  .seat-north .player-name { flex-direction:column; gap:2px; }
+  .action-bar .caller { width:100%; border:0; margin:0; padding:0; }
 }
