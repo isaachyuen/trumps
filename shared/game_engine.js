@@ -12,7 +12,7 @@
   const LOW_RANK_VALUE = { ...RANK_VALUE, A: 1 };
 
   const DELAYS = {
-    deal: 2800,
+    deal: 5400,
     botBid: 900,
     reveal: 3000,
     botKitty: 1200,
