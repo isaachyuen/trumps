@@ -4,13 +4,13 @@ const { useState } = React;
 const { bidGreaterThan } = window.TrumpsGameEngine;
 const SUIT_NAMES = { '\u2660': 'Spades', '\u2665': 'Hearts', '\u2666': 'Diamonds', '\u2663': 'Clubs' };
 
-function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, contract, firstBidderPreview, seatName }) {
+function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, contract, leadSuit, hand, seatName }) {
   let text;
   if (phase === 'dealing') {
     text = dealer === mySeat ? 'You deal' : seatName(dealer) + ' deals';
   } else if (phase === 'chooseTrump') {
     if (contract.declarer !== mySeat) return <div className="action-bar">{seatName(contract.declarer)} is choosing trump</div>;
-    text = firstBidderPreview ? 'Review the kitty, then choose trump' : 'Choose trump suit';
+    return null;
   } else if (phase === 'reveal') {
     return null;
   } else if (phase === 'kitty') {
@@ -22,7 +22,9 @@ function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, cont
   } else if (collectingSeat) {
     text = collectingSeat === mySeat ? 'You won the trick' : seatName(collectingSeat) + ' won the trick';
   } else if (isMyTurn) {
-    text = 'Your turn — play a card';
+    if (!leadSuit) text = 'Your lead';
+    else if (hand.some(card => card.suit === leadSuit)) text = 'Follow ' + SUIT_NAMES[leadSuit].toLowerCase() + ' ' + leadSuit;
+    else text = 'Play any card';
   } else {
     text = `Waiting for ${seatName(turn)}…`;
   }
@@ -34,51 +36,56 @@ function ActionBar({ phase, turn, dealer, mySeat, isMyTurn, collectingSeat, cont
   );
 }
 
-function KittyPanel({ kitty, picked, onConfirm }) {
-  const ready = picked === 4;
+function CardLabel({ card }) {
+  return (
+    <b className={['♥', '♦'].includes(card.suit) ? 'red' : ''} role="img" aria-label={card.rank + ' of ' + SUIT_NAMES[card.suit]}>
+      {card.rank}{card.suit}
+    </b>
+  );
+}
+
+function KittyPanel({ selected, onUndo, onConfirm }) {
+  const ready = selected.length === 4;
   return (
     <div className="kitty-panel">
       <div className="kp-header">
-        <div className="kp-title" role="status">
-          <span className="kp-dot" />
-          You took the kitty
-        </div>
-        <div className="kp-sub">Discard 4 cards to set your final hand</div>
+        <strong>{ready ? 'Check your discards' : 'Choose four discards'}</strong>
+        <span role="status">{selected.length ? selected.length + ' of 4' : <span className="kitty-key">From kitty</span>}</span>
       </div>
       <div className="kp-body">
         <div className="kp-cards">
-          {kitty.map(c => (
-            <div key={c.id} className="kp-card">
-              <CardFace rank={c.rank} suit={c.suit} />
-            </div>
-          ))}
+          {Array.from({ length: 4 }, (_, i) => {
+            const card = selected[i];
+            return card ? (
+              <button key={card.id} className="kp-card" onClick={() => onUndo(card.id)}
+                aria-label={'Keep ' + card.rank + ' of ' + SUIT_NAMES[card.suit]}>
+                <CardLabel card={card} />
+              </button>
+            ) : <span key={i} className="kp-card empty" aria-hidden="true" />;
+          })}
         </div>
-        <div className="kp-counter">
-          <span className="kp-counter-label">Selected</span>
-          <span className="kp-counter-val" aria-live="polite">
-            <b>{picked}</b><span>/4</span>
-          </span>
-        </div>
-        <button
-          className={`kp-confirm ${ready ? 'ready' : ''}`}
-          disabled={!ready}
-          onClick={onConfirm}
-        >
-          {ready ? 'Confirm hand' : `Pick ${4 - picked} more`}
+        <button className={`kp-confirm ${ready ? 'ready' : ''}`} disabled={!ready} onClick={onConfirm}>
+          Discard four
         </button>
       </div>
     </div>
   );
 }
 
-function TrumpPicker({ mode, level, onChoose }) {
+function TrumpPicker({ mode, level, preview, onChoose }) {
   const handSuitOrder = ['♠','♥','♣','♦'];
   return (
     <div className="trump-picker">
       <div className="tp-header">
         <div className="tp-title" role="status">Choose trump</div>
-        <div className="tp-sub">{level}{mode === 'low' ? ' Low' : ' High'} won the auction</div>
+        <div className="tp-sub">{level}{mode === 'low' ? ' Low' : ' High'} · {level + 5} tricks</div>
       </div>
+      {preview && <div className="kitty-preview">
+        <span>Kitty</span>
+        {preview.map(card => (
+          <CardLabel key={card.id} card={card} />
+        ))}
+      </div>}
       <div className="tp-suits">
         {handSuitOrder.map(s => {
           const isRed = s === '♥' || s === '♦';
@@ -346,6 +353,6 @@ function TweakRadio({ label, value, options, onChange }) {
   );
 }
 
-Object.assign(window, { useTweaks, Tweaks, SUIT_NAMES, ActionBar, KittyPanel, TrumpPicker, BiddingPanel });
+Object.assign(window, { useTweaks, Tweaks, SUIT_NAMES, CardLabel, ActionBar, KittyPanel, TrumpPicker, BiddingPanel });
 
 }

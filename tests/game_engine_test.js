@@ -116,7 +116,13 @@ function testBotOnlyMatchCompletes() {
   for (let steps = 0; steps < 3000 && state.phase !== 'matchEnd'; steps += 1) {
     assert.ok(state.pendingTimer, `bot match stalled in ${state.phase}`);
     now += Math.max(1, state.pendingTimer.delay);
+    const before = state;
     state = runScheduled(state, now, rng);
+    if (before.pendingTimer.type === 'collect_complete') {
+      const expected = { plays: before.trickPlays, winner: before.pendingTimer.winner };
+      for (const seat of engine.SEATS) assert.deepStrictEqual(engine.projectState(state, seat).lastTrick, expected);
+    }
+    if (state.phase === 'dealing') assert.strictEqual(state.lastTrick, null);
   }
   assert.strictEqual(state.phase, 'matchEnd');
   assert.ok(state.handsWon.A >= 2 || state.handsWon.B >= 2);

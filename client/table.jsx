@@ -133,6 +133,18 @@ function TopBar({ state, tools }) {
           </table>
           {contract && <p>{seatName(contract.declarer)} bid {contract.level} {contract.mode}
             {contract.suit && ' · ' + SUIT_NAMES[contract.suit] + ' are trump'}</p>}
+          {state.lastTrick && <section className="last-trick">
+            <h3>Last trick</h3>
+            <ol>
+              {state.lastTrick.plays.map(({ seat, card }, i) => (
+                <li key={seat} className={seat === state.lastTrick.winner ? 'won' : ''}>
+                  <span>{seat === mySeat ? 'You' : seatName(seat)}</span>
+                  <CardLabel card={card} />
+                  <small>{i === 0 ? 'Led' : ''}{seat === state.lastTrick.winner ? (i === 0 ? ' · Won' : 'Won') : ''}</small>
+                </li>
+              ))}
+            </ol>
+          </section>}
           {tools}
           {isRemoteClient && <SeatCode session={multiplayer} />}
           <a href="/" onClick={event => {
@@ -204,13 +216,12 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
           <button type="button"
             aria-label={dealing ? 'Face down' : card.rank + ' of ' + SUIT_NAMES[card.suit] + (isFromKitty ? ', from kitty' : '')}
             aria-pressed={kittyMode ? isDiscarding : undefined}
-            disabled={!kittyMode && !playable}
+            disabled={kittyMode ? kittyDiscards.length === 4 && !isDiscarding : !playable}
             key={card.id}
             className={`hand-card
               ${playable ? 'playable' : ''}
               ${previewCard === card ? 'preview' : ''}
               ${isMyTurn && !isLegal ? 'disabled' : ''}
-              ${kittyMode ? 'kitty-pickable' : ''}
               ${isDiscarding ? 'kitty-selected' : ''}
               ${isFromKitty ? 'kitty-fresh' : ''}`}
             style={{
@@ -226,34 +237,9 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
           >
             {(dealing || phase === 'bidding') && <CardBack pattern={pattern} />}
             {!dealing && <CardFace rank={card.rank} suit={card.suit} />}
-            {isFromKitty && <div className="kitty-fresh-badge">New</div>}
-            {isDiscarding && <div className="kitty-discard-mark">✕</div>}
           </button>
         );
       })}
-    </div>
-  );
-}
-
-function KittyStack({ cards, faceUp, pattern, label }) {
-  return (
-    <div className={`kitty-stack ${faceUp ? 'face-up' : ''}`}>
-      <div className="kitty-stack-label">{label}</div>
-      <div className="kitty-stack-cards">
-        {cards.map((c, i) => (
-          <div
-            key={c.id}
-            className="kitty-stack-card"
-            aria-hidden={!faceUp}
-            style={{
-              transform: `translateX(${(i - 1.5) * 8}px) rotate(${(i - 1.5) * 2}deg)`,
-              zIndex: i,
-            }}
-          >
-            {faceUp ? <CardFace rank={c.rank} suit={c.suit} /> : <CardBack pattern={pattern} />}
-          </div>
-        ))}
-      </div>
     </div>
   );
 }
@@ -388,29 +374,11 @@ function GameTable({ state, tweaks, tools }) {
           </div>
         )}
 
-        {/* Kitty display. The first bidder may preview it before choosing trump if they win the auction. */}
-        {phase !== 'roundEnd' && phase !== 'dealing' && kitty.length > 0 && (
-          phase === 'reveal' ||
-          (phase === 'chooseTrump' && firstBidderPreview && contract?.declarer === mySeat) ||
-          (phase === 'kitty' && contract?.declarer !== mySeat)
-        ) && (
-          <KittyStack
-            cards={kitty}
-            faceUp={phase === 'chooseTrump' && firstBidderPreview && contract?.declarer === mySeat}
-            pattern={tweaks.cardBack}
-            label={
-              phase === 'chooseTrump' ? 'Kitty preview' :
-              phase === 'kitty' ? `${seatName(contract.declarer)}'s kitty` :
-              'Kitty'
-            }
-          />
-        )}
-
         {/* Kitty exchange panel for human declarer */}
         {phase === 'kitty' && contract?.declarer === mySeat && (
           <KittyPanel
-            kitty={kitty}
-            picked={kittyDiscards.length}
+            selected={kittyDiscards.map(id => hand.find(card => card.id === id)).filter(Boolean)}
+            onUndo={toggleDiscard}
             onConfirm={confirmKittyDiscard}
           />
         )}
@@ -428,6 +396,7 @@ function GameTable({ state, tweaks, tools }) {
 
         {phase === 'chooseTrump' && contract?.declarer === mySeat && (
           <TrumpPicker
+            preview={firstBidderPreview ? kitty : null}
             mode={contract.mode}
             level={contract.level}
             onChoose={onChooseTrump}
@@ -441,9 +410,10 @@ function GameTable({ state, tweaks, tools }) {
             dealer={dealer}
             mySeat={mySeat}
             isMyTurn={isMyTurn}
+            leadSuit={trickPlays[0]?.card.suit}
+            hand={hand}
             collectingSeat={collectingSeat}
             contract={contract}
-            firstBidderPreview={firstBidderPreview}
             seatName={seatName}
           />
         )}
