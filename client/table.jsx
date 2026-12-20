@@ -174,11 +174,13 @@ function TopBar({ state, tools }) {
   );
 }
 
-function Seat({ pos, name, active, dealer, caller }) {
+function Seat({ pos, name, active, dealer, caller, bid, leading }) {
   return (
     <div data-position={pos} className={['seat', 'seat-' + pos, active ? 'active' : ''].join(' ')}>
-      <div className="player-name">
+      <div className={leading ? "player-name leading" : "player-name"}>
         <span>{name}</span>
+        {bid && <b className="seat-bid">{bid.pass ? 'Pass' : bid.level + (bid.mode === 'low' ? ' Low' : ' High')}</b>}
+        {leading && <em>Leading</em>}
         {caller && <b className="caller">Caller</b>}
         {dealer && <small title="Dealer">D</small>}
       </div>
@@ -475,6 +477,8 @@ function GameTable({ state, tweaks, tools }) {
         {Object.entries(viewSeats).map(([position, seat]) => (
           (phase !== 'play' || seat !== mySeat) &&
           <Seat key={seat} pos={position} name={seat === mySeat ? 'You' : seatName(seat)}
+            bid={phase === 'bidding' && bids.find(b => b.seat === seat)}
+            leading={phase === 'bidding' && currentHigh?.seat === seat}
             active={activeSeat === seat} dealer={dealer === seat} caller={phase === 'play' && contract.declarer === seat} />
         ))}
 
@@ -523,7 +527,6 @@ function GameTable({ state, tweaks, tools }) {
             bidder={bidTurn} viewPos={viewPos} myTurn={bidTurn === mySeat}
             currentHigh={currentHigh}
             onBid={onMyBid}
-            bids={bids}
             seatName={seatName}
           />
         )}

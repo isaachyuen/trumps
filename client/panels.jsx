@@ -96,7 +96,7 @@ function TrumpPicker({ mode, level, preview, onChoose }) {
   );
 }
 
-function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, bids, seatName }) {
+function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, seatName }) {
   // Bidding is one round: each player gets one call.
   // (Hand size is 12 after the kitty exchange. Tricks needed = level + 5, so a 7-bid means 12 of 12.)
   const levels = [3, 4, 5, 6, 7];
@@ -119,16 +119,9 @@ function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, bids, seatN
         <div className="bp-sub">{candidate && myTurn ? (selectedLevel + 5) + ' of 12 tricks' : ''}</div>
       </div>
 
-      <div className="bid-history">
-        {bids.length === 0 ? (
-          <div className="bid-history-empty">Opening bid</div>
-        ) : bids.map((b, i) => (
-          <div key={i} data-position={viewPos(b.seat)} className={`bid-chip ${b.pass ? 'pass' : ''}`}>
-            <span className="bc-seat">{seatName(b.seat)}</span>
-            <span className="bc-bid">{b.pass ? 'Pass' : `${b.level}${b.mode === 'low' ? 'L' : 'H'}`}</span>
-          </div>
-        ))}
-      </div>
+      {myTurn && <div className="bid-summary" aria-live="polite">
+        {currentHigh ? <><strong>{seatName(currentHigh.seat)}</strong> leads · <b>{currentHigh.level} {currentHigh.mode === 'low' ? 'Low' : 'High'}</b></> : 'Opening bid'}
+      </div>}
 
       {myTurn && candidate && <div className="bid-picker">
         <div className="bid-levels" aria-label="Bid level">
