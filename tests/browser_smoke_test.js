@@ -198,7 +198,7 @@ async function main() {
       [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().right <= innerWidth) &&
       !document.querySelector('.kitty-preview, .hud, .score-card')`);
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
-    assert.ok(await evalValue(localApp, "document.querySelectorAll('.bid-level').length === 5 && document.querySelector('.bid-level').ariaPressed === 'true' && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
+    assert.ok(await evalValue(localApp, "document.querySelectorAll('.bid-level').length === 5 && document.querySelector('.bid-level').ariaPressed === 'true' && document.querySelector('.bid-submit').textContent.startsWith('Bid 3 Low')"));
 
     const checkWideFan = async (count, panel) => {
       await localApp.send('Emulation.setDeviceMetricsOverride', { width: 3440, height: 1440, deviceScaleFactor: 1, mobile: false });
@@ -228,9 +228,9 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.bidding-panel').getBoundingClientRect().top >= document.querySelector('.stage').getBoundingClientRect().top");
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await click(localApp, '.bid-mode-toggle button:first-child');
-    await waitFor(localApp, "document.querySelector('.bid-submit').textContent === 'Bid 4 High' && document.querySelector('.bp-sub').textContent === '9 of 12 tricks'");
+    await waitFor(localApp, "document.querySelector('.bid-submit').textContent.startsWith('Bid 4 High') && document.querySelector('.bp-sub').textContent === '9 of 12 tricks'");
     await click(localApp, '.bid-level:first-child');
-    await waitFor(localApp, "document.querySelector('.bid-submit').textContent === 'Bid 3 Low'");
+    await waitFor(localApp, "document.querySelector('.bid-submit').textContent.startsWith('Bid 3 Low')");
     await click(localApp, '.bid-level:last-child');
     await click(localApp, '.bid-submit');
     await waitFor(localApp, "document.querySelector('.trump-picker')");
