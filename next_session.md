@@ -4,6 +4,8 @@
 
 ### Latest changes
 
+- The eligible declarer sees the kitty sorted into the 16-card fan during trump choice and reveal. Gold dots mark the four additions. Only discard mode accepts selections. At 1458 × 1261 the fan uses 139px cards and the avatar sits closer to the arc.
+
 - Hosts can change Best of (3, 5, 7 hands) in the lobby before starting. The choice carries over from the home screen and is sent when starting the match.
 
 - Solo and multiplayer bots get distinct random names and matching portraits at match start. A disconnected human retains their identity. The Bot badge appears on their portrait only after takeover and clears on return.
@@ -118,8 +120,8 @@ Key rules:
 
 - Implemented by `DealingAnimation` in `client/table.jsx`.
 - Cards originate from the dealer side and advance clockwise by visible table position.
-- Twelve clockwise circuits deal one card per seat, starting left of the dealer. Each 75 ms flight finishes before the next starts. The hand turns over in place at bidding with a 16 ms stagger. Reduced motion skips both effects.
-- Current local and server deal duration is 3720 ms.
+- Twelve clockwise circuits deal one card per seat, starting left of the dealer. Each 60 ms flight finishes before the next starts. The hand turns over in place at bidding with a 16 ms stagger. Reduced motion skips both effects.
+- Current local and server deal duration is 3000 ms.
 
 Visual QA is still useful when changing animation timing or table perspective.
 
