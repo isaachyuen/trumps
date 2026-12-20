@@ -164,7 +164,7 @@ function GameScreen({ game, tweaks }) {
           isHost={game.multiplayerRole === 'host'}
           error={game.multiplayer.error}
           onChooseSeat={game.multiplayer.chooseSeat}
-          length={length} onStart={() => game.startMatch(length)}
+          length={length} setLength={setLength} onStart={() => game.startMatch(length)}
         />
       </div>
     );
@@ -255,6 +255,7 @@ function StartScreen({ length, setLength, tools, savedRoom, onStartLocal, onHost
           <div className="start-name">
             <label htmlFor="start-player-name">Player name</label>
             <div className="start-name-row">
+              <AvatarPicker />
               <input
                 id="start-player-name"
                 value={name}
@@ -319,7 +320,7 @@ function StartScreen({ length, setLength, tools, savedRoom, onStartLocal, onHost
   );
 }
 
-function LobbyScreen({ length, tools, session, room, seat, isHost, error, onChooseSeat, onStart }) {
+function LobbyScreen({ length, setLength, tools, session, room, seat, isHost, error, onChooseSeat, onStart }) {
   const roomCode = room?.code || '...';
   const needsSeat = !seat;
   const hasWaitingPlayers = Boolean(room?.waiting?.length);
@@ -333,23 +334,35 @@ function LobbyScreen({ length, tools, session, room, seat, isHost, error, onChoo
         <p>{needsSeat ? 'Choose a seat. Partners sit opposite each other.' :
           hasWaitingPlayers ? 'Waiting for everyone to choose a seat.' :
           isHost ? 'Share the code with friends. Bots fill empty seats.' : 'Waiting for the host to start.'}</p>
+        {needsSeat && <AvatarPicker onChoose={session.setAvatar} />}
         <div className="seat-map">
           <Crest />
           {Object.entries(labels).map(([key, label]) => {
             const player = room?.seats[key];
+            if (seat === key) return (
+              <div key={key} className={'lobby-seat mine position-' + key}>
+                <small>{label}{isHost && ' / Host'}</small>
+                <AvatarPicker value={player?.avatar} onChoose={session.setAvatar} />
+                <strong>You</strong>
+              </div>
+            );
             return (
               <button key={key} type="button" disabled={!room || !!player}
-                className={'lobby-seat position-' + key + (seat === key ? ' mine' : '')}
+                className={'lobby-seat position-' + key}
                 aria-label={player ? player.name + ' seated ' + label : 'Choose seat ' + label}
                 onClick={() => onChooseSeat(key)}>
                 <small>{label}{room?.hostSeat === key && ' / Host'}</small>
-                <strong>{seat === key ? 'You' : player?.name || '+ Sit here'}</strong>
+                {player && <Avatar name={player.avatar} />}
+                <strong>{player?.name || '+ Sit here'}</strong>
               </button>
             );
           })}
         </div>
-        {isHost && <button className="lobby-start" type="button" onClick={onStart}
-          disabled={!room || !seat || hasWaitingPlayers}>Start Match · Best of {length}</button>}
+        {isHost && <>
+          <MatchLength value={length} onChange={setLength} />
+          <button className="lobby-start" type="button" onClick={onStart}
+            disabled={!room || !seat || hasWaitingPlayers}>Start Match</button>
+        </>}
         {error && <div role="alert" className="start-error">{error}</div>}
         {tools}
         <SeatCode session={session} />

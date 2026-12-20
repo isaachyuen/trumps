@@ -93,6 +93,7 @@ function useMultiplayerSession() {
       seat: 'S',
       waitForSeat: true,
       name: playerName,
+      avatar: preferredAvatar(),
     });
   }, [protocol, send]);
 
@@ -105,6 +106,7 @@ function useMultiplayerSession() {
       seat,
       waitForSeat,
       name: playerName,
+      avatar: preferredAvatar(),
       token: privateCode ? undefined : localStorage.getItem('trumps_seat_' + code),
       recoveryCode: privateCode,
       resumeOnly,
@@ -151,6 +153,7 @@ function useMultiplayerSession() {
   return {
     status, room, seat, isHost, error, gameState, revision, savedRoom, recoveryCode,
     reconnect: () => joinRoom(room.code, '', '', true, true),
+    setAvatar: avatar => send({ type: protocol.clientEvents.SET_AVATAR, avatar }),
     useBot: seat => send({ type: protocol.clientEvents.USE_BOT, seat }),
     createRoom, joinRoom, chooseSeat, startMatch, submitBid, chooseTrump, discardKitty, playCard,
   };

@@ -24,11 +24,6 @@ function opponentTeam(team) {
   return OTHER_TEAM[team];
 }
 
-function seatNameForGame(nextSeat, { mySeat = 'S', playerName = 'South', room } = {}) {
-  if (nextSeat === mySeat && (!room?.seats?.[nextSeat]?.name)) return playerName;
-  return room?.seats?.[nextSeat]?.name || seatName(nextSeat);
-}
-
 function seatsFromPerspective(nextSeat = 'S') {
   const west = NEXT[nextSeat];
   const north = NEXT[west];
@@ -140,17 +135,12 @@ function useGameState() {
   const isMyTurn = phase === 'play' && turn === mySeat && !collecting && trickPlays.length < 4;
   const legalIds = isMyTurn && hands ? GAME_ENGINE.legalCards(hand, trickPlays) : [];
   const getSeatName = useCallback(
-    seat => seatNameForGame(seat, { mySeat, playerName, room: multiplayer.room }),
-    [mySeat, playerName, multiplayer.room],
+    seat => seatName(seat, gameState.seatNames),
+    [gameState.seatNames],
   );
 
   const createLocalMatch = useCallback((handsToPlay, name) => {
-    const names = {
-      S: name,
-      W: SEAT_NAMES.W,
-      N: SEAT_NAMES.N,
-      E: SEAT_NAMES.E,
-    };
+    const names = window.TrumpsMultiplayerProtocol.matchNames({ S: { name, avatar: preferredAvatar() } });
     return GAME_ENGINE.createMatch({
       matchHands: handsToPlay,
       humanSeats: ['S'],
