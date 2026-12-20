@@ -232,7 +232,7 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
   }
 
   return (
-    <div className={kittyMode ? 'player-hand discarding' : 'player-hand'} style={{ '--fan-width': width, '--fan-limit': Math.max(1, gaps * 3) + 'deg' }}
+    <div className={total === 16 ? 'player-hand discarding' : 'player-hand'} style={{ '--fan-width': width, '--fan-limit': Math.max(1, gaps * 3) + 'deg' }}
       onPointerMove={isMyTurn ? slide : undefined}
       onPointerCancel={() => { touch.current = null; setPreview(null); }}
       onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}>
@@ -256,7 +256,7 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
         const position = gaps ? 2 * i / gaps - 1 : 0;
         const isLegal = legalIds.includes(card.id);
         const playable = isMyTurn && isLegal;
-        const isFromKitty = kittyMode && kittyIds.includes(card.id);
+        const isFromKitty = kittyIds.includes(card.id);
         const isDiscarding = kittyMode && kittyDiscards.includes(card.id);
 
         const handleClick = event => {
@@ -509,7 +509,7 @@ function GameTable({ state, tweaks, tools }) {
               kittyMode={phase === 'kitty' && contract?.declarer === mySeat}
               kittyDiscards={kittyDiscards}
               onToggleDiscard={toggleDiscard}
-              kittyIds={kitty.map(c => c.id)}
+              kittyIds={kittyRevealed && contract?.declarer === mySeat ? kitty.map(c => c.id) : []}
             />
           </div>
         )}
@@ -535,7 +535,6 @@ function GameTable({ state, tweaks, tools }) {
 
         {phase === 'chooseTrump' && contract?.declarer === mySeat && (
           <TrumpPicker
-            preview={kittyRevealed ? kitty : null}
             mode={contract.mode}
             level={contract.level}
             onChoose={onChooseTrump}

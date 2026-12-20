@@ -12,7 +12,7 @@
   const LOW_RANK_VALUE = { ...RANK_VALUE, A: 1 };
 
   const DELAYS = {
-    deal: 3720,
+    deal: 3000,
     botBid: 900,
     reveal: 3000,
     botKitty: 1200,
@@ -706,7 +706,7 @@
     if (!state) return null;
     const declarerCanSeeKitty =
       seat === state.contract?.declarer &&
-      (state.phase === 'chooseTrump' ? state.kittyRevealed : state.phase === 'kitty');
+      (state.phase === 'kitty' || (state.kittyRevealed && ['chooseTrump', 'reveal'].includes(state.phase)));
     const hands = Object.fromEntries(SEATS.map(nextSeat => [
       nextSeat,
       nextSeat === seat ? state.hands[nextSeat] : hiddenCards(state.hands[nextSeat].length, `hand-${nextSeat}`),

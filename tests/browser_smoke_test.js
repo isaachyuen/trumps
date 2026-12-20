@@ -234,11 +234,16 @@ async function main() {
     await click(localApp, '.bid-level:last-child');
     await click(localApp, '.bid-submit');
     await waitFor(localApp, "document.querySelector('.trump-picker')");
-    await waitFor(localApp, "document.querySelectorAll('.kitty-preview b').length === 4");
+    const previewIds = await evalValue(localApp, "[...document.querySelectorAll('.hand-card:disabled')].map(card => card.dataset.cardId)");
+    assert.strictEqual(new Set(previewIds).size, 16);
+    assert.ok(await evalValue(localApp, "document.querySelectorAll('.kitty-fresh').length === 4 && !document.querySelector('.kitty-preview')"));
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 1458, height: 1261, deviceScaleFactor: 1, mobile: false });
+    await waitFor(localApp, "document.querySelector('.hand-card').offsetWidth > 130 && document.querySelector('.seat-south').getBoundingClientRect().bottom < innerHeight - 40");
     assert.strictEqual(await evalValue(localApp, "new Set([...document.querySelectorAll('.tp-suits span')].map(s => getComputedStyle(s).color)).size"), 4);
     await click(localApp, '.tp-suits button');
     await waitFor(localApp, "document.querySelector('.trump-reveal')?.textContent.includes('Spades are trump') && document.querySelector('.trump-reveal').textContent.includes('Your team needs 12 tricks')");
     await waitFor(localApp, "document.querySelector('.kp-confirm')");
+    assert.deepStrictEqual(await evalValue(localApp, "[...document.querySelectorAll('.hand-card')].map(card => card.dataset.cardId)"), previewIds);
     await checkWideFan(16, '.kitty-panel');
     // A lifted card must leave its neighbour's rank clickable in either direction.
     for (const index of [7, 8, 7]) {

@@ -66,7 +66,7 @@ function KittyPanel({ selected, onUndo, onConfirm }) {
   );
 }
 
-function TrumpPicker({ mode, level, preview, onChoose }) {
+function TrumpPicker({ mode, level, onChoose }) {
   const handSuitOrder = ['♠','♥','♣','♦'];
   return (
     <div className="trump-picker">
@@ -74,12 +74,6 @@ function TrumpPicker({ mode, level, preview, onChoose }) {
         <div className="tp-title" role="status">Choose trump</div>
         <div className="tp-sub">{level}{mode === 'low' ? ' Low' : ' High'} · {level + 5} tricks</div>
       </div>
-      {preview && <div className="kitty-preview">
-        <span>Kitty</span>
-        {preview.map(card => (
-          <CardLabel key={card.id} card={card} />
-        ))}
-      </div>}
       <div className="tp-suits">
         {handSuitOrder.map(s => {
           const isRed = s === '♥' || s === '♦';

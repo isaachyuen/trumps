@@ -131,7 +131,9 @@ function useGameState() {
   const mySeat = isRemoteClient ? (multiplayer.seat || 'S') : 'S';
   const currentHigh = bids.filter(bid => !bid.pass).slice(-1)[0] || null;
   const lowSortActive = contract?.mode === 'low' || currentHigh?.mode === 'low';
-  const hand = GAME_ENGINE.sortHand(hands?.[mySeat] || [], lowSortActive);
+  const mine = hands?.[mySeat] || [];
+  const preview = kittyRevealed && contract?.declarer === mySeat && ['chooseTrump', 'reveal'].includes(phase);
+  const hand = GAME_ENGINE.sortHand(preview ? [...mine, ...kitty] : mine, lowSortActive);
   const isMyTurn = phase === 'play' && turn === mySeat && !collecting && trickPlays.length < 4;
   const legalIds = isMyTurn && hands ? GAME_ENGINE.legalCards(hand, trickPlays) : [];
   const getSeatName = useCallback(

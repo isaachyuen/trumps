@@ -735,15 +735,6 @@ body { background: var(--bg); color: var(--ink); }
   }
 }
 
-.kitty-preview {
-  display:flex; align-items:center; justify-content:space-around; gap:4px;
-  margin-bottom:12px; font-size:14px;
-}
-.kitty-preview b {
-  width:18%; text-align:center; font:bold 19px/38px Georgia,serif;
-  background:#fffef8; color:#152b24; border:1px solid #d6cbb8; border-radius:5px;
-}
-
 /* Kitty discard panel */
 .kitty-panel {
   position: absolute;
@@ -1010,7 +1001,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   }
 }
 @media (min-width:1200px) and (min-aspect-ratio:19/10) and (min-height:760px),
-       (min-width:1500px) and (min-height:900px) {
+       (min-width:1200px) and (min-height:900px) {
   .app:not(.start-app) { --table-width:clamp(1050px,118dvh,1580px); }
   .stage {
     --card-w:clamp(80px,9.6dvh,128px);
@@ -1022,14 +1013,14 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .opp-hand.east { right:17%; translate:50% -50%; }
   .opp-card:not(:first-child) { margin-left:calc(var(--card-w) * -.38); }
   .stage .player-hand-zone {
-    --card-w:clamp(90px,11dvh,144px);
+    --card-w:clamp(90px,min(11dvh,10vw),144px);
     --card-h:calc(var(--card-w) * 1.4);
     --fan-step:calc(var(--card-w) * .47);
   }
   .stage .bidding-panel { max-width:540px; }
   .stage .bid-level, .stage .bid-mode-toggle button, .stage .bid-actions button { min-height:42px; font-size:15px; }
 }
-@media (min-width:1500px) and (min-height:1000px) {
+@media (min-width:1200px) and (min-height:1000px) {
   .stage .opp-hand { scale:1.08; }
 }
 .card-face { background-color:#fffdf4; }
@@ -1126,8 +1117,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .kp-body { flex-direction:row; }
   .stage .kp-confirm { width:auto; min-width:0; padding:6px; white-space:normal; }
   .stage .tp-suits button { min-height:56px; }
-  .stage .kitty-preview, .stage .tp-header { margin-bottom:6px; }
-  .stage .kitty-preview b { line-height:28px; }
+  .stage .tp-header { margin-bottom:6px; }
 }
 @media (orientation:landscape) and (max-height:360px) {
   .stage .bid-summary { display:none; }
@@ -1196,7 +1186,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .last-trick li.won { background:#fae7b5; border-color:#b18b3a; }
 .last-trick span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 .last-trick b { font: bold 22px Georgia,serif; }
-.kitty-preview b.red, .kp-card b.red, .last-trick b.red { color:var(--red); }
+.kp-card b.red, .last-trick b.red { color:var(--red); }
 .last-trick small { font-weight:600; font-size:11px; }
 
 .deck-setting { display:flex; align-items:center; gap:8px; min-height:44px; cursor:pointer; }
@@ -1271,6 +1261,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .stage .player-hand-zone { bottom:max(102px,calc(50px + var(--hand-rise,0px))); }
 .stage[data-phase="play"] .action-bar { bottom:max(66px,calc(16px + var(--hand-rise,0px))); }
 @media(min-width:901px) and (min-height:960px) {
+  .seat-south { bottom:clamp(10px, var(--hand-rise) - 60px, 100px); }
   .seat-south .identity,.seat-north .identity { display:grid; gap:5px; }
   .seat-south .seat-score,.seat-north .seat-score,.seat-north .seat-bid,.seat-south .seat-bid { position:absolute; left:calc(100% + 15px); }
   .seat-south .seat-bid,.seat-north .seat-bid { white-space:nowrap; }
@@ -1302,7 +1293,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage[data-phase="play"] .player-hand-zone { bottom:94px; }
   .stage[data-phase="play"] .action-bar { bottom:54px; }
   .stage .bidding-panel,.stage .trump-picker { bottom:calc(var(--card-h) + 130px); }
-  .stage .kitty-panel { bottom:calc(125px + 2 * clamp(54px,14vw,70px)); }
+  .stage:has(.discarding) .trump-picker, .stage .kitty-panel { bottom:calc(125px + 2 * clamp(54px,14vw,70px)); }
   .stage .trick-zone { top:47%; }
   .table-access { top:1px; right:1px; }
   .table-access .open-menu { font-size:0; min-height:32px; padding:0 6px; }
