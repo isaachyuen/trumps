@@ -145,6 +145,7 @@ async function main() {
     await waitFor(localApp, `document.querySelector('#start-title')?.textContent === 'Trumps'`);
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     assert.ok(await evalValue(localApp, "document.querySelector('.start-screen').scrollWidth <= innerWidth"), 'home fits on mobile');
+    assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.wordmark .crest path').length"), 1);
     await fill(localApp, '#start-player-name', 'Local Smoke Player');
     // Seed the local deal so South opens and can exercise every declarer control.
     await evalValue(localApp, `(() => {

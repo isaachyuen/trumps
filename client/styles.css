@@ -126,7 +126,6 @@ body { background: var(--bg); color: var(--ink); }
 .ace span:last-child { top:auto; left:auto; bottom:4%; right:5%; transform:rotate(180deg); }
 .ace strong { font-size:1.55em; }
 .ace .crest { width:1.3em; color:#113e30; }
-.ace .crest path:not(:first-child) { fill:#ebc77e; }
 .ace-0 { transform:translate(-55%,-55%) rotate(-31deg); }
 .ace-1 { color:#ab3531; transform:translate(-50%,-58%) rotate(-12deg); }
 .ace-2 { transform:translate(-44%,-59%) rotate(7deg); z-index:1; }
@@ -564,9 +563,6 @@ body { background: var(--bg); color: var(--ink); }
   animation: bp-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
   font-family: 'Inter', sans-serif;
 }
-.bidding-panel.waiting .bid-history {
-  margin-bottom: 0;
-}
 @keyframes bp-rise {
   from { opacity: 0; transform: translate(-50%, 12px); }
   to   { opacity: 1; transform: translate(-50%, 0); }
@@ -620,48 +616,26 @@ body { background: var(--bg); color: var(--ink); }
   cursor: not-allowed;
 }
 
-.bid-history {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding: 8px 10px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  margin-bottom: 12px;
-  min-height: 32px;
+.bid-summary {
+  margin:0 0 12px; padding:7px 10px; border-radius:6px;
+  background:#093e32; color:#fffaf0; font-size:14px; overflow-wrap:anywhere;
 }
-.bid-history-empty {
-  color: var(--ink-3);
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  font-style: italic;
+.bid-summary b { color:#ffda85; }
+.seat-bid { font-size:12px; white-space:nowrap; }
+.stage .player-name.leading { border:2px solid #f5d38b; border-radius:12px; }
+.leading .seat-bid { font-size:16px; }
+.leading em { font:700 10px Inter,sans-serif; text-transform:uppercase; color:#ffda85; }
+.stage :is(.seat-north,.seat-south) .player-name:has(.seat-bid) { max-width:260px; }
+.stage[data-phase="bidding"] .seat-north { top:8px; }
+@media (max-width:760px), (orientation:landscape) and (max-height:570px) {
+  .stage[data-phase="bidding"] .opp-hand { display:none; }
 }
-.bid-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 3px 7px 3px 4px;
-  border-radius: 999px;
-  background: var(--paper);
-  border: 1px solid var(--line);
-  font-size: 11px;
-  font-family: 'Bookman Old Style', serif;
-  font-weight: 500;
-}
-.bid-chip.pass {
-  font-family: Inter,sans-serif;
-}
-.bc-seat {
-  width: 16px; height: 16px;
-  border-radius: 50%;
-  background: var(--ink);
-  color: var(--bg);
-  font-size: 9px;
-  font-weight: 600;
-  display: grid; place-items: center;
-  font-family: 'Inter', sans-serif;
-  letter-spacing: 0;
+@media (max-width:760px) and (orientation:portrait) {
+  .stage[data-phase="bidding"] .seat { display:flex; }
+  .stage[data-phase="bidding"] :is(.seat-west,.seat-east) { top:16%; }
+  .stage[data-phase="bidding"] .seat-north { top:4px; }
+  .stage[data-phase="bidding"] .seat-north .player-name { max-width:85vw; }
+  .stage[data-phase="bidding"] .seat-south { bottom:2px; }
 }
 
 .bid-picker {
@@ -1046,7 +1020,6 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .stage .bidding-panel { max-width:490px; border-radius:10px; }
 .stage .bp-title { font: bold 20px Georgia,serif; }
 .stage .bp-sub { color:var(--ink-2); }
-.stage .bid-chip .bc-seat { display:block; white-space:nowrap; line-height:16px; background:none; color:var(--seat-ink); font-size:12px; font-weight:700; width:auto; max-width:76px; overflow:hidden; text-overflow:ellipsis; }
 .stage .bid-pass:only-child { grid-column:1/-1; }
 .stage .bid-pass:only-child, .stage .bid-submit { background:#0b513e; color:white; height:40px; }
 .stage .bid-pass { height:40px; }
@@ -1057,7 +1030,6 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .seat .player-name { max-width:104px; }
   .stage .bp-title { font-size:16px; }
   .stage .bp-sub { font-size:10px; }
-  .stage .bid-chip .bc-seat { max-width:42px; }
 }
 
 .hand-card.playable { touch-action:pinch-zoom; }
@@ -1203,10 +1175,14 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .player-hand-zone { padding-bottom:6px; }
   .stage .bidding-panel, .stage .kitty-panel, .stage .trump-picker { width:min(55vw,450px); bottom:103px; padding:8px 10px; }
   .stage .bidding-panel { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
-  .stage .bp-header, .stage .bid-history, .stage .bid-picker, .stage .bid-actions { grid-column:1/-1; margin:0; gap:5px; }
+  .stage .bp-header, .stage .bid-summary, .stage .bid-picker, .stage .bid-actions { grid-column:1/-1; margin:0; gap:5px; }
   .stage .bp-title { font:600 14px Inter,sans-serif; }
   .stage .bp-sub { font-size:10px; }
-  .stage .bid-history { min-height:22px; padding:1px 4px; }
+  .stage .bid-summary { padding:2px 6px; font-size:12px; }
+  .stage[data-phase="bidding"] .seat-north { display:flex; left:10%; top:37%; }
+  .stage[data-phase="bidding"] .seat-south { display:flex; left:90%; bottom:45%; }
+  .stage[data-phase="bidding"] .player-name { flex-direction:column; gap:1px; padding:3px 5px; max-width:18vw; }
+  .stage[data-phase="bidding"] :is(.seat-west,.seat-east) { top:14%; }
   .stage .bid-picker { display:grid; grid-template-columns:2.3fr 1fr; }
   .stage .bid-levels { gap:2px; }
   .stage .bid-mode-toggle button { min-height:34px; padding:0; }
@@ -1232,7 +1208,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .kitty-preview b { line-height:28px; }
 }
 @media (orientation:landscape) and (max-height:360px) {
-  .stage .bid-history { display:none; }
+  .stage .bid-summary { display:none; }
 }
 
 .start-screen .resume-room { width:100%; margin-bottom:18px; color:#f3d599; }
@@ -1283,26 +1259,26 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 }
 @media (max-height:570px) { .topbar { padding-block:0; } }
 
-/* Smaller tables use compact stacks in the same spots during the deal and auction. */
+/* Smaller tables use compact stacks in the same spots during the deal. */
 @media (max-width:760px), (orientation:landscape) and (max-height:570px) {
-  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand {
+  .stage[data-phase="dealing"] .opp-hand {
     display:flex; scale:.62; top:22%; transform:translateY(-50%); transform-origin:center;
   }
   .stage .opp-hand .opp-card { width:32px; height:45px; margin:0 0 0 -26px; }
   .stage .opp-hand .opp-card:first-child { margin:0; }
   .stage .opp-hand.west { left:0; }
   .stage .opp-hand.east { right:0; }
-  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand.north {
+  .stage[data-phase="dealing"] .opp-hand.north {
     transform:translateX(-50%); transform-origin:left; top:64px;
   }
 }
 @media (max-height:740px) and (max-width:760px) {
-  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand { top:13%; }
-  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand.north { top:6px; }
+  .stage[data-phase="dealing"] .opp-hand { top:13%; }
+  .stage[data-phase="dealing"] .opp-hand.north { top:6px; }
 }
 @media (orientation:landscape) and (max-height:570px) {
-  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand { top:14%; }
-  .stage:is([data-phase="dealing"],[data-phase="bidding"]) .opp-hand.north { top:0; }
+  .stage[data-phase="dealing"] .opp-hand { top:14%; }
+  .stage[data-phase="dealing"] .opp-hand.north { top:0; }
 }
 
 .last-trick ol {
@@ -1349,5 +1325,4 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .dealing-animation.from-east { left:78%; top:44%; }
 }
 
-[data-theme="dark"] .stage .bid-chip .bc-seat,
 [data-theme="dark"] .stage .bp-title { color:var(--seat-light); }

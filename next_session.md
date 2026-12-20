@@ -4,6 +4,8 @@
 
 ### Latest changes
 
+- Bids and passes appear by each seat. Gold marks the leader. The local bid panel repeats the high bid except on short landscape screens. The crest is a solid spade.
+
 - The winning bid level stays beside trump. The three-second reveal shows the winning bid and any closing pass. Caller stays at the seat.
 - Seat colors follow the viewer’s positions in the bid panel and name badges. North is violet, East coral, South gold and West blue.
 - The stack uses the table card width and sits in front of the dealer, offset toward their left hand. Verified all 48 starting centers against all four dealer positions at 2030 × 1208. Check the motion on a real phone next.

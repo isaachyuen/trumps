@@ -196,8 +196,6 @@ function Crest() {
   return (
     <svg viewBox="0 0 100 112" aria-hidden="true" className="crest">
       <path fill="currentColor" d="M50 2C36 24 4 35 4 62a24 24 0 0 0 40 18q0 17-16 27h44Q56 97 56 80a24 24 0 0 0 40-18C96 35 64 24 50 2Z"/>
-      <path fill="#09382d" d="M25 38q23-5 50 0l2 17h-3q-4-13-18-12v28q0 6 8 7v3H36v-3q8-1 8-7V43q-14-1-18 12h-3Z"/>
-      <path fill="#09382d" d="m50 17 5 8-5 6-5-6Z"/>
     </svg>
   );
 }
