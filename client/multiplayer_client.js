@@ -56,7 +56,7 @@ function useMultiplayerSession() {
         }
       } else if (message.type === protocol.serverEvents.GAME_STATE) {
         setError(null);
-        setGameState(message.state);
+        setGameState({ ...message.state, serverTime: message.serverTime });
         setRevision(message.revision || 0);
         revisionRef.current = message.revision || 0;
       } else if (message.type === protocol.serverEvents.ERROR || message.type === protocol.serverEvents.INVALID_ACTION) {

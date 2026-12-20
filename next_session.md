@@ -6,7 +6,7 @@ Isaac plays with friends and prioritizes gameplay, aesthetics and honest pushbac
 
 PRs #7–13 reorganized files, fixed bids, redesigned the home screen and table, added rules, sound, touch preview and a natural card fan. PR #14 improved Low discards, bidding, partner play and suit tracking. Revised bots won 2,620 of 4,000 paired simulated hands against eda35a1. PRs #15–16 added host-controlled bot cover, pause when empty, saved seats and one-use cross-device recovery.
 
-PRs #17–22 simplified the header and bidding, dealt directly into the hands, localized trick and match results, improved touch previews and closed the auction after four passes. The following change completes the card turnover with a short stagger.
+PRs #17–22 simplified the header and bidding, dealt directly into the hands, localized trick and match results, improved touch previews and closed the auction after four passes. PR #23 completes the card turnover with a short stagger. All 16 seat and contract result combinations passed in Chromium.
 
 Latest checks passed with npm run check and npm test. The browser suite uses localhost and 127.0.0.1 as separate storage origins for transfer tests. It checks old credentials, replay, keyboard card play and mobile layouts. Real cross-device use still needs a shared reachable server. Keep actual recovery codes private.
 
@@ -140,5 +140,5 @@ The browser test requires access to the React and Babel CDNs used by `index.html
 - Start from refreshed origin/main. Local main may lag. Check git status before editing.
 - The Table menu holds detailed scores, rules, audio, recovery and exit. Keep the playing surface focused on the next action. The host or solo player can play again at match end.
 - Chromium checks covered desktop, portrait and landscape emulation, adjacent touch previews, keyboard play, a trick winner, a fast-forwarded match and rematch. Actual phone refresh rate, Safari and four friends playing together remain unverified.
-- Before further animation tuning, try a real phone on the same LAN. Check the fan when rotating mid-deal and the transition when reconnecting during a deal. Flights currently measure their target once when mounted.
+- Before further animation tuning, try a real phone on the same LAN. Check the fan when rotating mid-deal and the transition when reconnecting during a deal. Flights use server elapsed time on reconnect and remeasure their targets on resize. A normal-speed Chromium handoff resumed with 21 of 48 cards still in flight or queued.
 - If players miss a trick, consider an optional last-trick view inside Table. Avoid another permanent panel.

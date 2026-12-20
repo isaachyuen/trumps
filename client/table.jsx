@@ -258,8 +258,11 @@ function KittyStack({ cards, faceUp, pattern, label }) {
   );
 }
 
-function DealingAnimation({ dealerPosition, pattern }) {
+function DealingAnimation({ dealerPosition, pattern, remoteState }) {
   const deck = React.useRef(null);
+  // Both timestamps come from the server. Freeze the offset across seat updates.
+  const [started] = useState(() => performance.now() - (remoteState ? remoteState.serverTime - remoteState.turnStart : 0));
+  const [elapsed, setElapsed] = useState(() => performance.now() - started);
   React.useLayoutEffect(() => {
     const source = deck.current;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -291,7 +294,8 @@ function DealingAnimation({ dealerPosition, pattern }) {
     for (const { card, first, i, rotation, scale, x, y } of cards) {
       // Deal four circuits of three-card packets with a small stagger inside each packet.
       const packet = Math.floor(i / 3) * 4 + first;
-      const delay = 60 + packet * (duration - 640) / 15 + (i % 3) * 18;
+      const delay = 60 + packet * (duration - 640) / 15 + (i % 3) * 18 - elapsed;
+      if (delay <= -260) continue;
       const twist = first % 2 ? 9 : -9;
       flights.push(card.animate([
         { translate: x + 'px ' + y + 'px', scale, rotate: -rotation + 'deg', opacity: 0 },
@@ -301,12 +305,15 @@ function DealingAnimation({ dealerPosition, pattern }) {
       ], { delay, duration: 260, easing: 'cubic-bezier(.22,.58,.34,1)', fill: 'backwards' }));
     }
     const finish = () => flights.forEach(flight => flight.cancel());
+    const remeasure = () => setElapsed(performance.now() - started);
+    window.addEventListener('resize', remeasure);
     reduced.addEventListener('change', finish);
     return () => {
+      window.removeEventListener('resize', remeasure);
       reduced.removeEventListener('change', finish);
       finish();
     };
-  }, [dealerPosition]);
+  }, [dealerPosition, started, elapsed]);
 
   return <div ref={deck} aria-hidden="true" className={'dealing-animation from-' + dealerPosition}>
     <CardBack pattern={pattern} />
@@ -349,7 +356,7 @@ function GameTable({ state, tweaks, tools }) {
             active={activeSeat === seat} dealer={dealer === seat} />
         ))}
 
-        {phase === 'dealing' && <DealingAnimation dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}
+        {phase === 'dealing' && <DealingAnimation remoteState={multiplayer.gameState} dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}
 
         <div className="sr-only" role="status">
           {phase === 'play' && trickPlays.map(({seat, card}) => seatName(seat) + ' played ' + card.rank + ' of ' + SUIT_NAMES[card.suit]).join('. ')}
