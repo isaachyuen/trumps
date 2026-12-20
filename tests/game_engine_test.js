@@ -65,6 +65,32 @@ function testValidatedCommands() {
   assert.strictEqual(accepted.state.bids.length, 1);
 }
 
+function testFirstActualBidPreview() {
+  const pass = { pass: true };
+  const bid = { level: 4, mode: 'high' };
+  for (const calls of [
+    [bid, pass, pass, pass], [pass, bid, pass, pass],
+    [pass, pass, bid, pass], [pass, pass, pass, bid],
+    [pass, bid, { level: 5, mode: 'low' }, pass],
+  ]) {
+    const rng = seededRandom(5);
+    let state = engine.createMatch({ humanSeats: engine.SEATS, rng });
+    state = runScheduled(state, state.pendingTimer.dueAt, rng);
+    const first = calls.indexOf(bid);
+    for (const call of calls) {
+      state = engine.applyCommand(state, state.bidTurn, { type: 'submit_bid', bid: call }).state;
+    }
+    assert.strictEqual(state.phase, 'chooseTrump');
+    for (const seat of engine.SEATS) {
+      const view = engine.projectState(state, seat);
+      const eligible = seat === state.contract.declarer && seat === state.bids[first].seat;
+      assert.strictEqual(view.kittyRevealed, eligible);
+      if (eligible) assert.deepStrictEqual(view.kitty, state.kitty);
+      else assert.ok(view.kitty.every(card => card.hidden));
+    }
+  }
+}
+
 function testAllPassRedeal() {
   const rng = seededRandom(8);
   let state = engine.createMatch({ humanSeats: engine.SEATS, rng, now: 1000 });
@@ -163,6 +189,10 @@ function testBotDecisions() {
   const deck = engine.buildDeck();
   const [spades, hearts, , clubs] = engine.SUITS;
   const card = (suit, rank) => deck.find(c => c.suit === suit && c.rank === rank);
+  const weak = deck.filter(c => ['7', '8', '9'].includes(c.rank));
+  assert.deepStrictEqual(engine.botBid(weak, null), { level: 3, mode: 'low' });
+  assert.deepStrictEqual(engine.botBid(weak, null, { pass: true }), { level: 3, mode: 'low' });
+  assert.ok(engine.botBid(weak, { seat: 'E', level: 3, mode: 'low' }).pass);
   const partner = { seat: 'N', level: 3, mode: 'low' };
   assert.ok(engine.botBid(deck.slice(0, 12), partner, partner).pass);
 
@@ -191,6 +221,7 @@ testBotDecisions();
 testSeatHandoff();
 testDealAndProjectionPrivacy();
 testValidatedCommands();
+testFirstActualBidPreview();
 testAllPassRedeal();
 testFollowingSuitValidation();
 testBotOnlyMatchCompletes();

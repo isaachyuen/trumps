@@ -159,6 +159,10 @@ async function main() {
       [...document.querySelectorAll('.hand-card .card-back')].every(back => getComputedStyle(back).visibility === 'hidden')`);
     await click(localApp, '.open-menu');
     await waitFor(localApp, "document.querySelector('.table-menu[open]').textContent.includes('Best of 5')");
+    await click(localApp, '.deck-setting input');
+    await waitFor(localApp, "!document.documentElement.hasAttribute('data-four-colors') && localStorage.getItem('trumps_four_colors') === 'false'");
+    await click(localApp, '.deck-setting input');
+    await waitFor(localApp, "document.documentElement.hasAttribute('data-four-colors')");
     await click(localApp, '.table-menu > form button');
 
     await waitFor(localApp, `document.querySelectorAll('.hand-card').length === 12 &&
@@ -167,6 +171,23 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.bid-pass:not(:disabled)')");
     assert.ok(await evalValue(localApp, "document.querySelectorAll('.bid-level').length === 5 && document.querySelector('.bid-level').ariaPressed === 'true' && document.querySelector('.bid-submit').textContent === 'Bid 3 Low'"));
 
+    const checkWideFan = async (count, panel) => {
+      await localApp.send('Emulation.setDeviceMetricsOverride', { width: 3440, height: 1440, deviceScaleFactor: 1, mobile: false });
+      await waitFor(localApp, `(() => {
+        const cards = [...document.querySelectorAll('.hand-card')].map(card => card.getBoundingClientRect());
+        const middle = cards[${count} / 2];
+        const box = document.querySelector('${panel}').getBoundingClientRect();
+        const sides = [...document.querySelectorAll('.opp-hand.west, .opp-hand.east')];
+        return sides.length === 2 && sides.every(side => {
+          const r = side.getBoundingClientRect();
+          return Math.abs(r.top + r.height / 2 - box.top - box.height / 2) < 2;
+        }) && middle?.width > 120 && document.querySelector('.stage').offsetWidth < innerWidth * .6 &&
+          cards.length === ${count} && [cards[0], cards.at(-1)].every(edge =>
+          edge.top > middle.top + 24 && edge.bottom < innerHeight - 150) &&
+          box.bottom < middle.top;
+      })()`);
+    };
+    await checkWideFan(12, '.bidding-panel');
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
     await waitFor(localApp, "document.querySelector('.bidding-panel').getBoundingClientRect().top >= document.querySelector('.stage').getBoundingClientRect().top");
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
@@ -178,9 +199,21 @@ async function main() {
     await click(localApp, '.bid-submit');
     await waitFor(localApp, "document.querySelector('.trump-picker')");
     await waitFor(localApp, "document.querySelectorAll('.kitty-preview b').length === 4");
+    assert.strictEqual(await evalValue(localApp, "new Set([...document.querySelectorAll('.tp-suits span')].map(s => getComputedStyle(s).color)).size"), 4);
     await click(localApp, '.tp-suits button');
     await waitFor(localApp, "document.querySelector('.trump-reveal')?.textContent.includes('Spades are trump') && document.querySelector('.trump-reveal').textContent.includes('Your team needs 12 tricks')");
     await waitFor(localApp, "document.querySelector('.kp-confirm')");
+    await checkWideFan(16, '.kitty-panel');
+    // A lifted card must leave its neighbour's rank clickable in either direction.
+    for (const index of [7, 8, 7]) {
+      const point = await evalValue(localApp, `(() => {
+        const r = document.querySelectorAll('.hand-card .corner.tl')[${index}].getBoundingClientRect();
+        return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      })()`);
+      await localApp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', ...point });
+      await waitFor(localApp, `document.querySelectorAll('.hand-card')[${index}].matches(':hover')`);
+    }
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await waitFor(localApp, "document.querySelectorAll('.hand-card').length === 16 && [...document.querySelectorAll('.hand-card')].every(card => card.getBoundingClientRect().left >= 0 && card.getBoundingClientRect().right <= innerWidth)");
     await localApp.send('Emulation.setTouchEmulationEnabled', { enabled: true });
     const centerOf = (selector, index = 0) => evalValue(localApp, `(() => {
@@ -207,6 +240,7 @@ async function main() {
     await waitFor(localApp, "document.querySelector('.action-bar.your-turn')?.textContent.includes('Your lead')");
     assert.ok(await evalValue(localApp, "document.querySelector('.table-progress b').getAttribute('aria-label') === 'Spades trump'"));
     assert.ok(await evalValue(localApp, "document.querySelector('.action-bar').getBoundingClientRect().top >= document.querySelector('.player-hand').getBoundingClientRect().bottom"));
+    assert.match(await evalValue(localApp, "document.querySelector('.trick-totals').textContent"), /Us 0\/12 .*Them 0/);
     const fan = await evalValue(localApp, `[...document.querySelectorAll('.hand-card')].map(card => {
       const r = card.getBoundingClientRect();
       return { x: r.left + 14, y: r.top + r.height / 2 };
@@ -264,7 +298,7 @@ async function main() {
         for (let i = 0; i < 3000 && state.phase !== 'matchEnd'; i++) {
           state = step(state, { now: state.pendingTimer.dueAt }).state;
         }
-        window.expectedResult = state.handsWon.A > state.handsWon.B ? 'You won the match' : 'They won the match';
+        window.expectedResult = state.handsWon.A > state.handsWon.B ? 'You won the match' : 'You lost the match';
         return { state };
       };
     })()`);
@@ -459,6 +493,7 @@ async function main() {
     await waitFor(other, "window.smoke.latest('invalid_action')?.message.includes('Only the host')");
     await sendClient(hostPage, { type: 'use_bot', seat: bidder });
     await waitFor(observer, "window.smoke.latest('game_state')?.state.bids.length === 1");
+    assert.ok(await evalValue(observer, "window.smoke.latest('game_state').state.bids[0].level >= 3"), 'replacement bot must open');
 
     const secretKey = await evalValue(seatClients[bidder], "window.smoke.latest('room_state').recoveryCode");
     await sendClient(fifth, { ...join, recoveryCode: 'invalid' });
