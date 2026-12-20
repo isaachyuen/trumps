@@ -208,9 +208,6 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
   const total = hand.length;
   const gaps = Math.max(0, total - 1);
   const width = `min(calc(100vw - 44px), calc(var(--card-w) + var(--fan-step, 42px) * ${gaps}))`;
-  const tilt = Math.min(28, gaps * 3);
-  const depth = Math.min(16, gaps * gaps * .22);
-
   // A slide previews only. Hit-test the middle of the fan even when a card lifts.
   function slide(event) {
     const start = touch.current;
@@ -228,7 +225,7 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
   }
 
   return (
-    <div className={kittyMode ? 'player-hand discarding' : 'player-hand'} style={{ width }}
+    <div className={kittyMode ? 'player-hand discarding' : 'player-hand'} style={{ '--fan-width': width, '--fan-limit': Math.max(1, gaps * 3) + 'deg' }}
       onPointerMove={isMyTurn ? slide : undefined}
       onPointerCancel={() => { touch.current = null; setPreview(null); }}
       onKeyDown={event => { if (event.key === 'Escape') setPreview(null); }}>
@@ -249,13 +246,7 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
         </div>
       )}
       {hand.map((card, i) => {
-        const center = (total - 1) / 2;
-        const offset = i - center;
-        const fraction = i / Math.max(1, total - 1);
-        const fanProgress = center > 0 ? offset / center : 0;
-        const edge = Math.abs(fanProgress);
-        const angle = fanProgress * tilt;
-        const lift = (edge * edge - 1) * depth;
+        const position = gaps ? 2 * i / gaps - 1 : 0;
         const isLegal = legalIds.includes(card.id);
         const playable = isMyTurn && isLegal;
         const isFromKitty = kittyMode && kittyIds.includes(card.id);
@@ -292,10 +283,8 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
               ${isFromKitty ? 'kitty-fresh' : ''}`}
             style={{
               zIndex: i,
-              '--fan-x': `calc((${width} - var(--card-w)) * ${fraction - .5})`,
-              '--fan-y': `calc(${lift}px * var(--fan-depth, 1))`,
+              '--fan-position': position,
               '--flip-delay': i * 16 + 'ms',
-              '--fan-angle': `${angle}deg`,
               '--discard-lift': isDiscarding || previewCard === card ? '-28px' : '0px',
             }}
             onClick={handleClick}
@@ -500,7 +489,7 @@ function GameTable({ state, tweaks, tools }) {
               onPlay={(card, button) => {
                 playSource.current = {
                   id: card.id, rect: button.getBoundingClientRect(), width: button.offsetWidth,
-                  angle: button.style.getPropertyValue('--fan-angle'),
+                  angle: getComputedStyle(button).getPropertyValue('--fan-angle'),
                 };
                 onPlayMine(card);
               }}
