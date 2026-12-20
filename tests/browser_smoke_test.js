@@ -181,15 +181,20 @@ async function main() {
         const sides = [...document.querySelectorAll('.opp-hand.west, .opp-hand.east')];
         return sides.length === 2 && sides.every(side => {
           const r = side.getBoundingClientRect();
-          return Math.abs(r.top + r.height / 2 - box.top - box.height / 2) < 2;
+          return r.width > 100 && (r.right < box.left || r.left > box.right) &&
+            Math.abs(r.top + r.height / 2 - box.top - box.height / 2) < 2;
         }) && middle?.width > 120 && document.querySelector('.stage').offsetWidth < innerWidth * .6 &&
           cards.length === ${count} && [cards[0], cards.at(-1)].every(edge =>
-          edge.top + edge.height / 2 > middle.top + middle.height / 2 + 32 && edge.bottom < innerHeight - 150) &&
+          Math.abs(edge.top + edge.height / 2 - middle.top - middle.height / 2 -
+            Math.abs(edge.left + edge.width / 2 - innerWidth / 2) * Math.tan(14 * Math.PI / 180)) < 2 &&
+            edge.bottom < innerHeight - 150) &&
           angles[0] < -.45 && angles.at(-1) > .45 &&
           box.bottom < middle.top;
       })()`);
     };
     await checkWideFan(12, '.bidding-panel');
+    await localApp.send('Emulation.setDeviceMetricsOverride', { width: 2030, height: 1208, deviceScaleFactor: 1, mobile: false });
+    await waitFor(localApp, "['west','east','north'].every(pos => document.querySelector('.opp-hand.' + pos + ' .opp-card').getBoundingClientRect().height > 80)");
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
     await waitFor(localApp, "document.querySelector('.bidding-panel').getBoundingClientRect().top >= document.querySelector('.stage').getBoundingClientRect().top");
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });

@@ -65,6 +65,16 @@ function testValidatedCommands() {
   assert.strictEqual(accepted.state.bids.length, 1);
 }
 
+function testEastOpensAfterNorthDeals() {
+  const rng = seededRandom(1);
+  const deal = engine.createMatch({ humanSeats: ['S'], rng, now: 1000 });
+  assert.strictEqual(deal.dealer, 'N');
+  const auction = runScheduled(deal, deal.pendingTimer.dueAt, rng);
+  const next = runScheduled(auction, auction.pendingTimer.dueAt, rng);
+  assert.deepStrictEqual(next.bids, [{ seat: 'E', level: 3, mode: 'low' }]);
+  assert.strictEqual(next.bidTurn, 'S');
+}
+
 function testFirstActualBidPreview() {
   const pass = { pass: true };
   const bid = { level: 4, mode: 'high' };
@@ -221,6 +231,7 @@ testBotDecisions();
 testSeatHandoff();
 testDealAndProjectionPrivacy();
 testValidatedCommands();
+testEastOpensAfterNorthDeals();
 testFirstActualBidPreview();
 testAllPassRedeal();
 testFollowingSuitValidation();

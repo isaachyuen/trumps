@@ -2,10 +2,13 @@
 
 ## Latest playtest handoff
 
+- Last report was East passing after North dealt on an older-looking tab. Local port 8001 serves the updated engine. Fresh solo games use the mandatory bot opener from #29. Seed 1 covers East opening 3 Low after North deals. Humans can still pass.
+- The 2030 × 1208 window is below 1.9:1. Large desktops from 1500 × 900 now also get the larger face-down hands and centered layout. Browser checks cover the reported size. No further Ponytail pass requested this session.
+
 - PR #29 merged the playtest fixes. The caller marker from #30 has moved from the header to the opponent’s name badge or your action bar (“You called”). Short landscape screens place the North caller opposite the action bar.
 
 - Table → Four-color deck defaults on. Clubs are green, diamonds blue, hearts red and spades black. The checkbox restores classic colors and saves locally. Check real-device contrast and side-by-side selection with Isaac.
-- Bid prompt reads “Opening bid”. The individual cards rotate up to 28 degrees at each end, independently of the arc height. East and West align with the trick center. Hovering a card must never obscure the next rank.
+- Bid prompt reads “Opening bid”. PR #31 moved the caller and increased individual tilt. Card centers and rotations now share a circular arc. Ultrawide opponent hands are enlarged and anchored at fixed centers as the number of cards shrinks. The end angle caps at 28 degrees, 14 on short screens and 7 in compact landscape. East and West align with the trick center. Hovering a card must never obscure the next rank.
 - The existing playtest tab at http://127.0.0.1:8001/ was left alone. Reload after finishing the hand to pick up client changes. Restart the local Node server when no multiplayer room is active to pick up shared engine changes.
 - Next manual checks are a real phone and a short ultrawide window under 760px tall, where the larger hand stays off for clearance. Keep the UI sparse.
 

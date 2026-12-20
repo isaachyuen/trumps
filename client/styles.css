@@ -243,6 +243,10 @@ body { background: var(--bg); color: var(--ink); }
   z-index: 6;
 }
 .player-hand {
+  /* The end cards define a chord. Use its radius for both position and rotation. */
+  --tilt:min(var(--fan-limit), var(--max-tilt, 28deg));
+  width:var(--fan-width);
+  --radius-of-fan:calc((var(--fan-width) - var(--card-w)) / (2 * sin(var(--tilt))));
   position: relative;
   height: var(--card-h);
   pointer-events: auto;
@@ -254,6 +258,9 @@ body { background: var(--bg); color: var(--ink); }
   bottom: 0;
   width: var(--card-w);
   height: var(--card-h);
+  --fan-angle:calc(var(--tilt) * var(--fan-position));
+  --fan-x:calc(var(--radius-of-fan) * sin(var(--fan-angle)));
+  --fan-y:calc(var(--radius-of-fan) * (cos(var(--tilt)) - cos(var(--fan-angle))));
   transform: translateX(var(--fan-x, 0px)) translateY(calc(var(--fan-y, 0px) + var(--discard-lift, 0px))) rotate(var(--fan-angle, 0deg));
   transition:
     translate 0.15s ease-out,
@@ -526,7 +533,7 @@ body { background: var(--bg); color: var(--ink); }
 .hand-result button { min-height:44px; min-width:150px; }
 
 .trump-reveal {
-  position:absolute; left:50%; top:44%; transform:translate(-50%,-50%);
+  position:absolute; left:50%; top:var(--play-center,44%); transform:translate(-50%,-50%);
   display:grid; gap:6px; text-align:center; width:min(340px,90vw);
   padding:18px 10px; z-index:12; color:#fff7df; background:#062e25;
   border:1px solid #d5ba78; border-radius:12px; box-shadow:0 8px 22px #001a1438;
@@ -1071,45 +1078,62 @@ button.kp-card:hover { outline:2px solid #bd903c; }
 .confirm-play b { font:bold 21px Georgia,serif; }
 .confirm-play b.red { color:#9d1d27; }
 
+@media (max-height:759px) {
+  .player-hand { --max-tilt:14deg; }
+}
 @media (min-width:901px) and (min-height:680px) {
+  .stage { --play-center:40%; }
   .stage .trick-zone {
+    top:var(--play-center);
     --card-w:clamp(86px,11.6dvh,166px);
     --card-h:calc(var(--card-w) * 1.4);
     width:calc(var(--card-w) * 4);
     height:calc(var(--card-w) * 3.6);
   }
-  .stage .seat-west, .stage .seat-east { top:44%; }
-  .stage .opp-hand.west, .stage .opp-hand.east { top:44%; translate:0 -50%; }
+  .stage .seat-west, .stage .seat-east { top:var(--play-center); }
+  .stage .bidding-panel, .stage .trump-picker, .stage .kitty-panel {
+    top:var(--play-center); bottom:auto; translate:0 -50%;
+  }
+  .stage .opp-hand.west, .stage .opp-hand.east { top:var(--play-center,44%); translate:0 -50%; }
   .stage .opp-hand.west { transform:rotate(90deg); }
   .stage .opp-hand.east { transform:rotate(-90deg); }
 }
 @media (min-width:901px) and (min-height:760px) {
   .stage { --hand-rise:clamp(0px, 22dvh - 167px, 220px); }
   .player-hand-zone {
-    --card-w:90px; --card-h:126px; --fan-depth:2.25;
+    --card-w:90px; --card-h:126px;
     bottom:calc(50px + var(--hand-rise));
   }
   .stage .seat-south, .stage[data-phase="play"] .action-bar { bottom:calc(20px + var(--hand-rise)); }
-  .stage .bidding-panel, .stage .trump-picker, .stage .kitty-panel {
-    top:44%; bottom:auto; translate:0 -50%;
-  }
 }
-@media (min-width:1200px) and (min-aspect-ratio:19/10) and (min-height:760px) {
-  .app:not(.start-app) { --table-width:clamp(1050px,125dvh,1620px); }
+@media (min-width:1200px) and (min-aspect-ratio:19/10) and (min-height:760px),
+       (min-width:1500px) and (min-height:900px) {
+  .app:not(.start-app) { --table-width:clamp(1050px,118dvh,1580px); }
   .app .topbar { padding-inline:max(20px, (100vw - var(--table-width)) / 2 + 16px); }
   .stage {
     --card-w:clamp(80px,9.6dvh,128px);
     --card-h:calc(var(--card-w) * 1.4);
   }
+  .stage .opp-hand { scale:.94; }
+  .stage .opp-hand.north { top:max(48px,6dvh); }
+  .stage .seat-north { top:max(12px,6dvh - 36px); }
+  .stage .opp-hand.west { left:17%; translate:-50% -50%; }
+  .stage .opp-hand.east { right:17%; translate:50% -50%; }
+  .stage .seat-west { left:auto; right:89%; }
+  .stage .seat-east { right:auto; left:89%; }
+  .stage :is(.seat-west,.seat-east) { max-width:10%; }
+  .stage :is(.seat-west,.seat-east) .player-name { max-width:100%; }
   .opp-card:not(:first-child) { margin-left:calc(var(--card-w) * -.38); }
   .stage .player-hand-zone {
     --card-w:clamp(90px,11dvh,144px);
     --card-h:calc(var(--card-w) * 1.4);
     --fan-step:calc(var(--card-w) * .47);
-    --fan-depth:2.5;
   }
   .stage .bidding-panel { max-width:540px; }
   .stage .bid-level, .stage .bid-mode-toggle button, .stage .bid-actions button { min-height:42px; font-size:15px; }
+}
+@media (min-width:1500px) and (min-height:1000px) {
+  .stage .opp-hand { scale:1.08; }
 }
 .card-face { background-color:#fffdf4; }
 .card-face .face-letter { font-family:Georgia,serif; font-style:italic; }
@@ -1188,7 +1212,7 @@ button.kp-card:hover { outline:2px solid #bd903c; }
   .stage .bid-picker { display:grid; grid-template-columns:2.3fr 1fr; }
   .stage .bid-levels { gap:2px; }
   .stage .bid-mode-toggle button { min-height:34px; padding:0; }
-  .stage .hand-card { --fan-depth:0.65; }
+  .stage .player-hand { --max-tilt:7deg; }
   .stage .trick-zone { top:38%; width:232px; height:208px; }
   .stage .action-bar, .stage[data-phase="play"] .action-bar {
     left:8px; top:50%; transform:translateY(-50%); bottom:auto;
