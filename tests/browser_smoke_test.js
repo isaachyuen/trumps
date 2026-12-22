@@ -178,20 +178,31 @@ async function main() {
     assert.strictEqual(await evalValue(localApp, "document.querySelectorAll('.hand-card .card-face').length"), 0);
     assert.strictEqual(await evalValue(localApp, "document.querySelector('.hand-card').getAnimations().length"), 0);
     await waitFor(localApp, "document.querySelector('.bidding-panel')");
+    const getHandOrder = () => evalValue(localApp, "[...document.querySelectorAll('.hand-card')].map(card => card.dataset.cardId)");
+    const openingHand = await getHandOrder();
+    const hearts = openingHand.filter(id => id.endsWith('♥'));
+    assert.strictEqual(hearts[0], 'A♥', 'Ace starts low before any bids');
     assert.ok(await evalValue(localApp, `(() => {
       const bots = [...document.querySelectorAll('.seat:not(.seat-south)')];
       return new Set(bots.map(bot => bot.querySelector('.player-name').textContent)).size === 3 &&
         bots.every(bot => bot.querySelector('.player-name').textContent === bot.querySelector('img').dataset.avatar);
     })()`));
-    await waitFor(localApp, `document.querySelectorAll('.hand-card .card-face').length === 12 &&
-      [...document.querySelectorAll('.hand-card .card-face')].every(face => getComputedStyle(face).visibility === 'visible') &&
-      [...document.querySelectorAll('.hand-card .card-back')].every(back => getComputedStyle(back).visibility === 'hidden')`);
+    await waitFor(localApp, `document.querySelectorAll('.hand-card-flip').length === 12 &&
+      [...document.querySelectorAll('.hand-card-flip')].every(flip =>
+        new DOMMatrix(getComputedStyle(flip).transform).m11 === -1 &&
+        flip.getAnimations({ subtree: true }).map(animation => animation.animationName).join() === 'flip-hand-card')`);
     await click(localApp, '.open-menu');
     await waitFor(localApp, "document.querySelector('.table-menu[open]').textContent.includes('Best of 5')");
     await click(localApp, '.deck-setting input');
     await waitFor(localApp, "!document.documentElement.hasAttribute('data-four-colors') && localStorage.getItem('trumps_four_colors') === 'false'");
     await click(localApp, '.deck-setting input');
     await waitFor(localApp, "document.documentElement.hasAttribute('data-four-colors')");
+    await evalValue(localApp, `(() => {
+      const select = document.querySelector('.animation-setting select');
+      select.value = 'fast';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await waitFor(localApp, "document.querySelector('.stage').dataset.animationSpeed === 'fast' && localStorage.getItem('trumps_animation_speed') === 'fast'");
     await click(localApp, '.table-menu > form button');
 
     await waitFor(localApp, `document.querySelectorAll('.hand-card').length === 12 &&
@@ -229,12 +240,16 @@ async function main() {
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
     await click(localApp, '.bid-mode-toggle button:first-child');
     await waitFor(localApp, "document.querySelector('.bid-submit').textContent.startsWith('Bid 4 High') && document.querySelector('.bp-sub').textContent === '9 of 12 tricks'");
+    assert.deepStrictEqual(await getHandOrder(), openingHand);
     await click(localApp, '.bid-level:first-child');
     await waitFor(localApp, "document.querySelector('.bid-submit').textContent.startsWith('Bid 3 Low')");
     await click(localApp, '.bid-level:last-child');
     await click(localApp, '.bid-submit');
+    await waitFor(localApp, "document.querySelector('.bid-team.own-team')?.textContent === 'Your team leads' && document.querySelector('.bid-summary').textContent.includes('7 Low')");
     await waitFor(localApp, "document.querySelector('.trump-picker')");
+    assert.ok(await evalValue(localApp, "document.querySelector('#trump-kitty-note').textContent.includes('marked in your hand')"));
     const previewIds = await evalValue(localApp, "[...document.querySelectorAll('.hand-card:disabled')].map(card => card.dataset.cardId)");
+    assert.deepStrictEqual(previewIds.filter(id => openingHand.includes(id)), openingHand);
     assert.strictEqual(new Set(previewIds).size, 16);
     assert.ok(await evalValue(localApp, "document.querySelectorAll('.kitty-fresh').length === 4 && !document.querySelector('.kitty-preview')"));
     await localApp.send('Emulation.setDeviceMetricsOverride', { width: 1458, height: 1261, deviceScaleFactor: 1, mobile: false });
@@ -325,9 +340,10 @@ async function main() {
       const card = document.querySelector('.trick-card.south');
       card.getAnimations()[0].currentTime = 0;
       const r = card.getBoundingClientRect();
-      return [r.left + r.width / 2, r.top + r.height / 2];
+      return [r.left + r.width / 2, r.top + r.height / 2, card.getAnimations()[0].effect.getTiming().duration];
     })()`);
     assert.ok(Math.hypot(start[0] - origin[0], start[1] - origin[1]) < 2);
+    assert.ok(start[2] > 0 && start[2] < 330, 'Fast shortens the card flight');
     await waitFor(localApp, "document.querySelector('.trick-card.winner') && document.querySelector('.action-bar').textContent.includes('won the trick') && !document.querySelector('.toast')");
     await waitFor(localApp, "document.querySelectorAll('.trick-card.collecting').length === 4");
     assert.ok(await evalValue(localApp, `(() => {

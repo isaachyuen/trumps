@@ -55,6 +55,7 @@ function useTableTools(game) {
         <form method="dialog"><button aria-label="Close rules">Close</button></form>
         <h2 id="rules-title">How to play</h2>
         <p>Play with the person opposite you. Together you compete for 12 tricks per hand. A trick is one card from each player.</p>
+        <p>A high-card draw picks the first dealer. After each hand, the losing team deals next, alternating between partners.</p>
         <h3>1. Bid once or pass</h3>
         <p>You can pass or open at 3 Low or higher. Bots always bid if nobody has opened. Your team needs five tricks plus your bid. For example, bid 4 to win at least 9 tricks. Low beats High at the same level.</p>
         <h3>2. Choose trump</h3>
