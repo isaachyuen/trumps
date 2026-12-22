@@ -96,7 +96,7 @@ function HandResult({ state }) {
   );
 }
 
-function TableMenu({ state, tools }) {
+function TableMenu({ state, tools, animationSpeed, setAnimationSpeed }) {
   const menu = React.useRef(null);
   const [fourColors, setFourColors] = useState(() => localStorage.getItem('trumps_four_colors') !== 'false');
   React.useEffect(() => {
@@ -143,6 +143,18 @@ function TableMenu({ state, tools }) {
               localStorage.setItem('trumps_four_colors', String(event.target.checked));
             }} />
             Four-color deck
+          </label>
+          <label className="animation-setting">
+            Animation speed
+            <select value={animationSpeed} onChange={event => {
+              const speed = event.target.value;
+              localStorage.setItem('trumps_animation_speed', speed);
+              setAnimationSpeed(speed);
+            }}>
+              <option value="standard">Standard</option>
+              <option value="fast">Fast</option>
+              <option value="reduced">Reduced motion</option>
+            </select>
           </label>
           {tools}
           {isRemoteClient && <SeatCode session={multiplayer} />}
@@ -211,6 +223,7 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
     if (!isMyTurn) setPreview(null);
   }, [isMyTurn]);
   const dealing = phase === 'dealing';
+  const revealing = phase === 'bidding';
   const previewCard = isMyTurn && legalIds.includes(preview) && hand.find(card => card.id === preview);
   const total = hand.length;
   const gaps = Math.max(0, total - 1);
@@ -291,13 +304,15 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
             style={{
               zIndex: i,
               '--fan-position': position,
-              '--flip-delay': i * 16 + 'ms',
+              '--flip-delay': i * 10 + 'ms',
               '--discard-lift': isDiscarding || previewCard === card ? '-28px' : '0px',
             }}
             onClick={handleClick}
           >
-            {(dealing || phase === 'bidding') && <CardBack pattern={pattern} />}
-            {!dealing && <CardFace rank={card.rank} suit={card.suit} />}
+            <div className={revealing ? 'hand-card-flip' : 'hand-card-sides'}>
+              {(dealing || revealing) && <CardBack pattern={pattern} />}
+              {!dealing && <CardFace rank={card.rank} suit={card.suit} />}
+            </div>
           </button>
         );
       })}
@@ -305,20 +320,21 @@ function PlayerHand({ phase, pattern, hand, legalIds, isMyTurn, onPlay, kittyMod
   );
 }
 
-function DealingAnimation({ dealerPosition, pattern, remoteState }) {
+function DealingAnimation({ dealerPosition, pattern, remoteState, animationSpeed }) {
   const deck = React.useRef(null);
   // Both timestamps come from the server. Freeze the offset across seat updates.
   const [started] = useState(() => performance.now() - (remoteState ? remoteState.serverTime - remoteState.turnStart : 0));
-  const [elapsed, setElapsed] = useState(() => performance.now() - started);
+  const [sizeVersion, refreshLayout] = React.useReducer(version => version + 1, 0);
   React.useLayoutEffect(() => {
     const source = deck.current;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    if (reduced.matches || !source.animate) return;
+    if (animationSpeed === 'reduced' || reduced.matches || !source.animate) return;
     const stage = source.closest('.stage');
     const origin = source.getBoundingClientRect();
     const deckAngle = parseFloat(getComputedStyle(source).rotate);
     const order = ['south', 'west', 'north', 'east'];
-    const duration = window.TrumpsGameEngine.DELAYS.deal;
+    const duration = window.TrumpsGameEngine.DELAYS.deal * (animationSpeed === 'fast' ? .8 : 1);
+    const elapsed = performance.now() - started;
     const flights = [];
 
     // Measure the actual slots once. Side hands have their own rotated, scaled axes.
@@ -345,7 +361,6 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
       // Each lap deals one card per seat, starting to the dealer's left.
       const delay = 60 + (i * order.length + first) * flightMs - elapsed;
       if (delay <= -flightMs) continue;
-      const twist = first % 2 ? 9 : -9;
       // Rotate around the flying card's center, not the center of the whole fan.
       const end = Math.atan2(target.b, target.a) * 180 / Math.PI;
       const start = deckAngle - rotation;
@@ -353,36 +368,43 @@ function DealingAnimation({ dealerPosition, pattern, remoteState }) {
         `translate(${target.e + dx}px, ${target.f + dy}px) rotate(${angle}deg) scale(${size})`;
       flights.push(card.animate([
         { transform: frame(x, y, start, scale), opacity: 0 },
-        { opacity: 1, offset: .06 },
-        { transform: frame(x * .35, y * .35 - 14, start * .35 + end * .65 + twist, (scale + 1) / 2), offset: .52 },
+        { opacity: 1, offset: .12 },
+        { transform: frame(x * .5, y * .5 - 8, (start + end) / 2, (scale + 1) / 2), offset: .5 },
         { transform: frame(0, 0, end, 1), opacity: 1 }
-      ], { delay, duration: flightMs, easing: 'cubic-bezier(.22,.58,.34,1)', fill: 'backwards' }));
+      ], { delay, duration: flightMs, easing: 'cubic-bezier(.3,0,.55,1)', fill: 'backwards' }));
     }
     const finish = () => flights.forEach(flight => flight.cancel());
-    const remeasure = () => setElapsed(performance.now() - started);
-    window.addEventListener('resize', remeasure);
-    reduced.addEventListener('change', finish);
+    window.addEventListener('resize', refreshLayout);
+    reduced.addEventListener('change', refreshLayout);
     return () => {
-      window.removeEventListener('resize', remeasure);
-      reduced.removeEventListener('change', finish);
+      window.removeEventListener('resize', refreshLayout);
+      reduced.removeEventListener('change', refreshLayout);
       finish();
     };
-  }, [dealerPosition, started, elapsed]);
+  }, [dealerPosition, started, sizeVersion, animationSpeed]);
 
   return <div ref={deck} aria-hidden="true" className={'dealing-animation from-' + dealerPosition}>
     <CardBack pattern={pattern} />
   </div>;
 }
 
-function TrickZone({ plays, collecting, winner, viewPos, source }) {
+function TrickZone({ plays, collecting, winner, viewPos, source, animationSpeed }) {
   const zone = React.useRef(null);
   const previousCount = React.useRef(plays.length);
+  const wasCollecting = React.useRef(collecting);
   React.useLayoutEffect(() => {
     const added = plays.length > previousCount.current;
+    const startsCollecting = collecting && !wasCollecting.current;
     previousCount.current = plays.length;
+    wasCollecting.current = collecting;
     const area = zone.current;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    if ((!added && !collecting) || reduced.matches || !area.animate) return;
+    if (animationSpeed === 'reduced' || reduced.matches) {
+      area.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
+      return;
+    }
+    if ((!added && !startsCollecting) || !area.animate) return;
+    const speed = animationSpeed === 'fast' ? .65 : 1;
 
     const stage = area.closest('.stage');
     const position = viewPos(collecting ? winner : plays.at(-1).seat);
@@ -406,17 +428,19 @@ function TrickZone({ plays, collecting, winner, viewPos, source }) {
       const dx = start.x - end.x;
       const dy = start.y - end.y;
       const angle = parseFloat(getComputedStyle(card).rotate);
+      const startAngle = picked ? parseFloat(picked.angle) : angle + Math.sign(dx || 1) * 7;
+      const startScale = picked ? picked.width / card.offsetWidth : .65;
       card.animate([
-        { translate: move(dx, dy), rotate: picked?.angle || (angle + Math.sign(dx || 1) * 7) + 'deg',
-          scale: picked ? picked.width / card.offsetWidth : .48, opacity: picked ? 1 : .35 },
-        { translate: move(dx * .4, dy * .4 - 12), scale: 1.035, opacity: 1, offset: .62 },
-        { translate: '0px 0px', scale: 1, opacity: 1 }
-      ], { duration: 330, easing: 'cubic-bezier(.25,.37,.32,1)' });
+        { translate: move(dx, dy), rotate: (Number.isFinite(startAngle) ? startAngle : angle) + 'deg',
+          scale: startScale, opacity: picked ? 1 : .6 },
+        { translate: move(dx * .5, dy * .5 - 9), offset: .5 },
+        { translate: '0px 0px', rotate: angle + 'deg', scale: 1, opacity: 1 }
+      ], { duration: 330 * speed, easing: 'cubic-bezier(.25,.37,.32,1)' });
     } else {
       // Square the trick first, then carry it as one packet toward the winner.
       const pile = center(area.getBoundingClientRect());
       const { collectStart, collectComplete } = window.TrumpsGameEngine.DELAYS;
-      const duration = collectComplete - collectStart - 30;
+      const duration = (collectComplete - collectStart - 30) * speed;
       const cards = Array.from(area.children, card => ({
         card, from: center(card.getBoundingClientRect()), angle: getComputedStyle(card).rotate,
       }));
@@ -426,15 +450,14 @@ function TrickZone({ plays, collecting, winner, viewPos, source }) {
         const stack = { translate: move(x, y), rotate: (i - 1.5) * 3 + 'deg' };
         card.animate([
           { translate: '0px 0px', rotate: angle, easing: 'ease-in-out' },
-          { ...stack, offset: .42 },
-          { ...stack, offset: .51, scale: 1, easing: 'cubic-bezier(.4,0,.6,1)' },
+          { ...stack, offset: .47, scale: 1, easing: 'cubic-bezier(.35,0,.55,1)' },
           { opacity: 1, offset: .76 },
           { translate: move(x + target.x - pile.x, y + target.y - pile.y),
             rotate: (i - 1.5) * 3 + (position === 'west' ? -9 : 9) + 'deg', scale: .7, opacity: 0 }
         ], { duration, fill: 'forwards' });
       });
     }
-  }, [plays.length, collecting]);
+  }, [plays.length, collecting, animationSpeed]);
 
   return (
     <div ref={zone} className="trick-zone" aria-hidden="true">
@@ -448,6 +471,10 @@ function TrickZone({ plays, collecting, winner, viewPos, source }) {
 }
 
 function GameTable({ state, tweaks, tools }) {
+  const [animationSpeed, setAnimationSpeed] = useState(() => {
+    const saved = localStorage.getItem('trumps_animation_speed');
+    return saved === 'fast' || saved === 'reduced' ? saved : 'standard';
+  });
   const playSource = React.useRef(null);
   const {
     multiplayer, mySeat, isRemoteClient, phase, hands, kitty, kittyDiscards, contract, bids,
@@ -466,7 +493,7 @@ function GameTable({ state, tweaks, tools }) {
 
   return (
     <div className={isRemoteClient ? "app remote-table" : "app"}>
-      <TableMenu tools={tools} state={state} />
+      <TableMenu tools={tools} state={state} animationSpeed={animationSpeed} setAnimationSpeed={setAnimationSpeed} />
       {isRemoteClient && <div className="room-controls">
         {multiplayer.error && <span role="alert">{multiplayer.error}</span>}
         {Object.entries(multiplayer.room.seats).map(([seat, player]) => player?.awaitingReturn && (
@@ -478,7 +505,7 @@ function GameTable({ state, tweaks, tools }) {
           </span>
         ))}
       </div>}
-      <div className="stage" data-phase={phase}>
+      <div className="stage" data-phase={phase} data-animation-speed={animationSpeed}>
         {showHands && (
           <>
             {viewSeats.west !== mySeat && <OppHand pos="west" count={hands[viewSeats.west].length} pattern={tweaks.cardBack} />}
@@ -489,14 +516,14 @@ function GameTable({ state, tweaks, tools }) {
 
         {['west', 'north', 'east'].map(renderSeat)}
 
-        {phase === 'dealing' && <DealingAnimation remoteState={multiplayer.gameState} dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} />}
+        {phase === 'dealing' && <DealingAnimation remoteState={multiplayer.gameState} dealerPosition={viewPos(dealer)} pattern={tweaks.cardBack} animationSpeed={animationSpeed} />}
 
         <div className="sr-only" role="status">
           {phase === 'play' && trickPlays.map(({seat, card}) => seatName(seat) + ' played ' + card.rank + ' of ' + SUIT_NAMES[card.suit]).join('. ')}
           {toast}
         </div>
         <TrickZone plays={trickPlays} collecting={collecting} winner={collectingSeat}
-          viewPos={viewPos} source={playSource} />
+          viewPos={viewPos} source={playSource} animationSpeed={animationSpeed} />
 
         {showHands && (
           <div className="player-hand-zone">
@@ -533,6 +560,7 @@ function GameTable({ state, tweaks, tools }) {
           <BiddingPanel
             bidder={bidTurn} viewPos={viewPos} myTurn={bidTurn === mySeat}
             currentHigh={currentHigh}
+            ownTeamLeads={TEAM[currentHigh?.seat] === TEAM[mySeat]}
             onBid={onMyBid}
             seatName={seatName}
           />
@@ -542,6 +570,7 @@ function GameTable({ state, tweaks, tools }) {
           <TrumpPicker
             mode={contract.mode}
             level={contract.level}
+            kittyVisible={kittyRevealed}
             onChoose={onChooseTrump}
           />
         )}

@@ -66,13 +66,14 @@ function KittyPanel({ selected, onUndo, onConfirm }) {
   );
 }
 
-function TrumpPicker({ mode, level, onChoose }) {
+function TrumpPicker({ mode, level, kittyVisible, onChoose }) {
   const handSuitOrder = ['♠','♥','♣','♦'];
   return (
-    <div className="trump-picker" role="group" aria-labelledby="trump-title" aria-describedby="trump-target">
+    <div className="trump-picker" role="group" aria-labelledby="trump-title" aria-describedby={kittyVisible ? 'trump-target trump-kitty-note' : 'trump-target'}>
       <div className="tp-header">
         <h2 id="trump-title">Choose trump</h2>
         <div id="trump-target" role="status">{level}{mode === 'low' ? ' Low' : ' High'} · {level + 5} tricks to win</div>
+        {kittyVisible && <div id="trump-kitty-note" className="kitty-key">Kitty cards are marked in your hand</div>}
       </div>
       <div className="tp-suits">
         {handSuitOrder.map(s => {
@@ -89,7 +90,7 @@ function TrumpPicker({ mode, level, onChoose }) {
   );
 }
 
-function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, seatName }) {
+function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, ownTeamLeads, onBid, seatName }) {
   // Bidding is one round: each player gets one call.
   // (Hand size is 12 after the kitty exchange. Tricks needed = level + 5, so a 7-bid means 12 of 12.)
   const levels = [3, 4, 5, 6, 7];
@@ -110,9 +111,14 @@ function BiddingPanel({ bidder, viewPos, myTurn, currentHigh, onBid, seatName })
         </div>
       </div>
 
-      {myTurn && <div className="bid-summary" aria-live="polite">
-        {currentHigh ? <><strong>{seatName(currentHigh.seat)}</strong> leads · <b>{currentHigh.level} {currentHigh.mode === 'low' ? 'Low' : 'High'}</b></> : 'Opening bid'}
-      </div>}
+      <div className={currentHigh ? 'bid-summary has-lead' : 'bid-summary'} aria-live="polite">
+        {currentHigh ? <>
+          <span className={ownTeamLeads ? 'bid-team own-team' : 'bid-team'}>
+            {ownTeamLeads ? 'Your team leads' : 'Opponents lead'}
+          </span>
+          <span><strong>{seatName(currentHigh.seat)}</strong> · {currentHigh.level} {currentHigh.mode === 'low' ? 'Low' : 'High'}</span>
+        </> : myTurn ? 'Opening bid' : null}
+      </div>
 
       {myTurn && candidate && <div className="bid-picker">
         <div className="bid-levels" aria-label="Bid level">

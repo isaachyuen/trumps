@@ -154,6 +154,16 @@ function testBotOnlyMatchCompletes() {
     now += Math.max(1, state.pendingTimer.delay);
     const before = state;
     state = runScheduled(state, now, rng);
+    if (before.pendingTimer.type === 'collect_complete' && state.phase === 'roundEnd') {
+      const losingTeam = state.handsWon.A > before.handsWon.A ? 'B' : 'A';
+      assert.strictEqual(state.dealer, before.dealer, 'the completed hand keeps its dealer');
+      assert.strictEqual(engine.TEAM[state.nextRoundDealer], losingTeam);
+      assert.strictEqual(state.nextRoundDealer, before.nextDealerByTeam[losingTeam]);
+    }
+    if (before.pendingTimer.type === 'advance_round') {
+      assert.strictEqual(state.dealer, before.nextRoundDealer);
+      assert.strictEqual(state.bidTurn, engine.NEXT[state.dealer]);
+    }
     if (before.pendingTimer.type === 'collect_complete') {
       const expected = { plays: before.trickPlays, winner: before.pendingTimer.winner };
       for (const seat of engine.SEATS) assert.deepStrictEqual(engine.projectState(state, seat).lastTrick, expected);
@@ -219,6 +229,22 @@ function testBotDecisions() {
   const lead = engine.botPlay('S', [card(hearts, 'A'), card(clubs, 'A')], [], spades, false,
     { voids: { W: { [hearts]: true } } });
   assert.strictEqual(lead.suit, clubs);
+
+  const defense = { contract: { team: 'A', level: 4 } };
+  const offSuit = card(clubs, '7');
+  const trumpHand = ranks => [...ranks.map(rank => card(spades, rank)), offSuit];
+  const strong = trumpHand(['A', 'K', 'Q', 'J', '10', '9', '8']);
+  assert.strictEqual(engine.botPlay('W', strong, [], spades, false, defense).rank, 'A');
+  const short = trumpHand(['A', 'K', 'Q', 'J', '10', '9']);
+  assert.strictEqual(engine.botPlay('W', short, [], spades, false, defense), offSuit);
+  const longButWeak = trumpHand(['K', 'Q', 'J', '10', '9', '8', '7']);
+  assert.strictEqual(engine.botPlay('W', longButWeak, [], spades, false, defense), offSuit);
+  assert.strictEqual(engine.botPlay('W', longButWeak, [], spades, false, {
+    ...defense, playedCards: [card(spades, 'A')],
+  }).rank, 'K');
+  const low = trumpHand(['A', '2', '3', '4', '5', '6', '7']);
+  assert.strictEqual(engine.botPlay('W', low, [], spades, true, defense), card(spades, 'A'));
+  assert.strictEqual(engine.botPlay('W', [card(spades, '4')], [], spades, false, defense).suit, spades);
 
   const play = engine.botPlay('W', [card(spades, '4'), card(clubs, '3')],
     [{ seat: 'S', card: card(hearts, 'K') }], spades, false, {

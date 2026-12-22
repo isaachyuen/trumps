@@ -4,6 +4,9 @@
 
 ### Latest changes
 
+- Defending bots prefer leading a side suit. They draw trump if they hold more than the total unseen trump count and at least two trumps that beat every unseen trump. They use their own hand and public plays.
+- The Table menu saves Standard, Fast or Reduced motion per browser. Fast shortens the deal and trick flights while keeping the same shared game timing.
+
 - The desktop player row now sits under the fan. The crown tilts left of the avatar and the turn prompt follows the score. Compact phones keep separate prompt positions for touch clearance. Check long names and touch previews on a physical tablet.
 - PRs #39 and #40 put trump and bid choices directly on the felt, show the trick target on the bid button and enlarge opponents’ face-down hands.
 
@@ -16,9 +19,9 @@
 - Pick from 31 portraits beside the home name field or in the lobby. The server validates and preserves the chosen portrait across seat transfers. Update the Node process as well as the browser when deploying.
 - The Table menu floats over the felt. Gold ring marks the turn, crown marks the caller, ivory D marks the dealer. The contract and score follow the caller. The defending total appears at your seat if defending, otherwise East.
 
-- Bids and passes appear by each seat. Gold marks the leader. The local bid panel repeats the high bid. The crest is a solid spade.
+- Bids and passes appear by each seat. Gold marks the leader. The bid panel shows whether your team or the opponents lead, alongside the bidder and current high bid. The crest is a solid spade.
 
-- The winning bid level stays beside trump. The three-second reveal shows the winning bid and any closing pass. Caller stays at the seat.
+- The winning bid level stays beside trump. The 2.2-second reveal shows the winning bid and any closing pass. Caller stays at the seat.
 - Seat colors follow the viewer’s positions in the bid panel and name badges. North is violet, East coral, South gold and West blue.
 - The stack uses the table card width and sits in front of the dealer, offset toward their left hand. Verified all 48 starting centers against all four dealer positions at 2030 × 1208. Check the motion on a real phone next.
 
@@ -130,7 +133,7 @@ Key rules:
 - The contract target is `level + 5` tricks.
 - Trump beats non-trump in both High and Low contracts.
 - The first dealer is selected by high-card draw.
-- After each hand, the dealer comes from the losing team and alternates within that team.
+- After each hand, the next dealer comes from the losing team and alternates within that team. The dealer marker moves when the next deal starts. An all-pass redeal keeps the same dealer.
 - Opening passes do not count. If the first non-pass bidder wins, only they preview the kitty before choosing trump. The table uses the engine’s kittyRevealed flag.
 - Bot first-bidder declarers evaluate trump using their hand plus the kitty.
 - Match score is displayed from the viewer's perspective.
@@ -139,8 +142,8 @@ Key rules:
 
 - Implemented by `DealingAnimation` in `client/table.jsx`.
 - Cards originate from the dealer side and advance clockwise by visible table position.
-- Twelve clockwise circuits deal one card per seat, starting left of the dealer. Each 60 ms flight finishes before the next starts. The hand turns over in place at bidding with a 16 ms stagger. Reduced motion skips both effects.
-- Current local and server deal duration is 3000 ms.
+- Twelve clockwise circuits deal one card per seat, starting left of the dealer. Each standard flight takes 75 ms and finishes before the next starts. Each card has one flip at bidding, with a 10 ms stagger. Aces stay low throughout the auction and move high only when the winning contract is High. Reduced motion skips both effects.
+- The local and server deal phase lasts 3720 ms. Fast mode uses about 60 ms per flight.
 
 Visual QA is still useful when changing animation timing or table perspective.
 

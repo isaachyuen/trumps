@@ -12,9 +12,9 @@
   const LOW_RANK_VALUE = { ...RANK_VALUE, A: 1 };
 
   const DELAYS = {
-    deal: 3000,
+    deal: 3720,
     botBid: 900,
-    reveal: 3000,
+    reveal: 2200,
     botKitty: 1200,
     botPlay: 700,
     collectStart: 1050,
@@ -220,12 +220,18 @@
       if (isDeclarerSide && trumpCards.length && shouldPullTrumpOnLead(hand, trump, remainingBySuit)) {
         return sortStrongestFirst(trumpCards, low)[0];
       }
+      const defending = declarerTeam && !isDeclarerSide;
+      if (defending && trumpCards.length > remainingBySuit[trump]?.length &&
+          trumpCards.filter(card => isLikelyBoss(card, remainingBySuit, low)).length >= 2) {
+        return sortStrongestFirst(trumpCards, low)[0];
+      }
+      const leadOptions = defending && nonTrump.length ? nonTrump : legal;
       const exposed = suit => remainingBySuit[trump]?.length && SEATS.some(other =>
         TEAM[other] !== botTeam && context.voids?.[other]?.[suit] && !context.voids[other][trump]);
       const bossCards = legal.filter(card => card.suit !== trump && !exposed(card.suit) && isLikelyBoss(card, remainingBySuit, low));
       if (bossCards.length) return sortStrongestFirst(bossCards, low)[0];
       const leadGroup = SUITS.map(suit => {
-        const cards = legal.filter(card => card.suit === suit);
+        const cards = leadOptions.filter(card => card.suit === suit);
         const handSuitLength = hand.filter(card => card.suit === suit).length;
         const strongest = sortStrongestFirst(cards, low)[0];
         const bossCount = cards.filter(card => isLikelyBoss(card, remainingBySuit, low)).length;
@@ -290,6 +296,7 @@
   function roundState(dealer, dealt, now) {
     return {
       phase: 'dealing',
+      dealer,
       hands: dealt.hands,
       kitty: dealt.kitty,
       kittyRevealed: false,
@@ -327,7 +334,6 @@
       teamScore: { A: 0, B: 0 },
       handsWon: { A: 0, B: 0 },
       round: 1,
-      dealer: opening.dealer,
       dealerDraw: opening.draw,
       firstDealer: opening.dealer,
       nextDealerByTeam: initialNextDealer,
@@ -481,24 +487,23 @@
     const handsWon = winner
       ? { ...state.handsWon, [winner]: state.handsWon[winner] + 1 }
       : state.handsWon;
-    let dealer = state.dealer;
+    let nextDealer = state.dealer;
     let nextDealerByTeam = state.nextDealerByTeam;
     if (winner) {
       const losingTeam = OTHER_TEAM[winner];
-      dealer = TEAM[state.dealer] === losingTeam ? PARTNER[state.dealer] : state.nextDealerByTeam[losingTeam];
-      nextDealerByTeam = { ...state.nextDealerByTeam, [losingTeam]: PARTNER[dealer] };
+      nextDealer = nextDealerByTeam[losingTeam];
+      nextDealerByTeam = { ...nextDealerByTeam, [losingTeam]: PARTNER[nextDealer] };
     }
     const matchWinner = winner && handsWon[winner] >= Math.ceil(state.matchHands / 2) ? winner : null;
     return {
       ...state,
       teamScore: { A: state.teamScore.A + aPoints, B: state.teamScore.B + bPoints },
       handsWon,
-      dealer,
       nextDealerByTeam,
-      nextRoundDealer: dealer,
+      nextRoundDealer: nextDealer,
       phase: matchWinner ? 'matchEnd' : 'roundEnd',
       toast: null,
-      pendingTimer: matchWinner ? null : schedule('advance_round', DELAYS.advanceRound, now, { roundDealer: dealer }),
+      pendingTimer: matchWinner ? null : schedule('advance_round', DELAYS.advanceRound, now, { roundDealer: nextDealer }),
     };
   }
 

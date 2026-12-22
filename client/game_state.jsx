@@ -130,7 +130,7 @@ function useGameState() {
 
   const mySeat = isRemoteClient ? (multiplayer.seat || 'S') : 'S';
   const currentHigh = bids.filter(bid => !bid.pass).slice(-1)[0] || null;
-  const lowSortActive = contract?.mode === 'low' || currentHigh?.mode === 'low';
+  const lowSortActive = contract?.mode !== 'high';
   const mine = hands?.[mySeat] || [];
   const preview = kittyRevealed && contract?.declarer === mySeat && ['chooseTrump', 'reveal'].includes(phase);
   const hand = GAME_ENGINE.sortHand(preview ? [...mine, ...kitty] : mine, lowSortActive);
